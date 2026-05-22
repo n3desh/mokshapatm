@@ -10,12 +10,17 @@ export const DEFAULT_LANG = 'en';
 
 const LangContext = createContext({ lang: DEFAULT_LANG, t: en, setLang: () => {} });
 
-export function LanguageProvider({ children }) {
+export function LanguageProvider({ children, initial }) {
   const [lang, setLangState] = useState(() => {
     try {
+      if (typeof window !== 'undefined') {
+        const queryLang = new URLSearchParams(window.location.search).get('lang');
+        if (queryLang && LANGUAGES[queryLang]) return queryLang;
+      }
       const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('mokshapatm.lang') : null;
       if (saved && LANGUAGES[saved]) return saved;
     } catch {}
+    if (initial && LANGUAGES[initial]) return initial;
     return DEFAULT_LANG;
   });
 

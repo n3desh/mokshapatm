@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         mobile: resolve(__dirname, 'mobile.html'),
+        mobileMr: resolve(__dirname, 'mobile-mr.html'),
       },
     },
   },
