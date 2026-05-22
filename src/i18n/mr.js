@@ -1,11 +1,15 @@
 // Marathi translations.
-// Long-form per-square commentary (squareDetails) and deep loka content
-// (lokaDetails) currently fall back to English. To translate those, copy
-// descriptions.html and lokas.html to descriptions.mr.html / lokas.mr.html,
-// translate the prose, regenerate via the prebuild scripts (extend them to
-// emit a parallel .mr.js module), then import here.
+// Long-form per-square commentary and deep loka content are sourced from
+// descriptions.mr.html and lokas.mr.html via the prebuild scripts. Any
+// square not yet translated falls back to its English entry on a
+// per-key basis.
 
 import en from './en.js';
+import { squareDetails as squareDetailsMr } from '../squareDetails.mr.js';
+import { lokaDetails as lokaDetailsMr } from '../lokaDetails.mr.js';
+
+const mergedSquareDetails = { ...en.squareDetails, ...squareDetailsMr };
+const mergedLokaDetails = { ...en.lokaDetails, ...lokaDetailsMr };
 
 export default {
   code: 'mr',
@@ -167,9 +171,9 @@ export default {
     72: { to: 51, sanskrit: 'तमस',     name: 'अंधकार',           color: '#111827', signifies: 'पूर्ण अज्ञान हा सर्वात मोठा पतन — थेट भौतिक अस्तित्वापर्यंत.' },
   },
 
-  // Long-form per-loka detail (essence/theme/wayOut/keyCells) still served
-  // from English source — translation pending.
-  lokaDetails: en.lokaDetails,
-  // Per-square long commentary likewise — translation pending.
-  squareDetails: en.squareDetails,
+  // Long-form per-loka detail sourced from lokas.mr.html.
+  lokaDetails: mergedLokaDetails,
+  // Per-square long commentary sourced from descriptions.mr.html, with
+  // per-key fallback to English for any squares not yet translated.
+  squareDetails: mergedSquareDetails,
 };
