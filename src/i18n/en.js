@@ -15,7 +15,7 @@ export default {
     title: 'MOKSHA PATAM',
     rollDice: 'Roll Dice',
     movementKarma: 'Movement is Karma',
-    roll: 'ROLL',
+    roll: 'PLAY',
     learnAboutRealms: 'Learn about the realms',
     spiritualRealms: 'THE SPIRITUAL REALMS',
     cells: 'cells',

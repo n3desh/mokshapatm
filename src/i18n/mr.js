@@ -20,7 +20,7 @@ export default {
     title: 'मोक्षपटम्',
     rollDice: 'फासा फेका',
     movementKarma: 'गती हेच कर्म आहे',
-    roll: 'फेका',
+    roll: 'खेळा',
     learnAboutRealms: 'लोकांविषयी जाणून घ्या',
     spiritualRealms: 'आठ आध्यात्मिक लोक',
     cells: 'घरे',
