@@ -330,7 +330,7 @@ export default function MobileApp() {
             <div className="flex items-center gap-4">
               <DiceFace value={diceValue} className="w-14 h-14" />
               <div>
-                <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>
+                {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
                 <div className="text-[10px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
               </div>
             </div>

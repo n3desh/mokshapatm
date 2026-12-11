@@ -18,7 +18,7 @@ export default {
 
   ui: {
     title: 'मोक्षपटम्',
-    rollDice: 'फासा फेका',
+    rollDice: '',
     movementKarma: 'गती हेच कर्म आहे',
     roll: 'खेळा',
     learnAboutRealms: 'लोकांविषयी जाणून घ्या',
