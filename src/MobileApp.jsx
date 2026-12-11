@@ -90,7 +90,23 @@ const DiceFace = ({ value, className = "w-14 h-14" }) => {
   );
 };
 
-const LadderComponent = ({ start, end }) => {
+// Resting opacity of snakes & ladders on the board; the active one goes fully opaque.
+const OVERLAY_REST_OPACITY = 0.55;
+
+const animateFor = (duration, onFrame) => new Promise((resolve) => {
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / duration);
+    onFrame(p);
+    if (p < 1) requestAnimationFrame(step);
+    else resolve();
+  };
+  requestAnimationFrame(step);
+});
+
+const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+
+const LadderComponent = ({ start, end, active }) => {
   const s = getSquareCoords(start, 'top');
   const e = getSquareCoords(end, 'bottom');
   const angle = Math.atan2(e.y - s.y, e.x - s.x);
@@ -109,7 +125,7 @@ const LadderComponent = ({ start, end }) => {
   }
 
   return (
-    <g opacity="0.8">
+    <g opacity={active ? 1 : OVERLAY_REST_OPACITY} className={active ? 'ladder-active' : ''} style={{ transition: 'opacity 250ms' }}>
       <line x1={s.x - offsetX} y1={s.y - offsetY} x2={e.x - offsetX} y2={e.y - offsetY} stroke="#451a03" strokeWidth="1.2" strokeLinecap="round" />
       <line x1={s.x + offsetX} y1={s.y + offsetY} x2={e.x + offsetX} y2={e.y + offsetY} stroke="#451a03" strokeWidth="1.2" strokeLinecap="round" />
       {rungs}
@@ -117,20 +133,86 @@ const LadderComponent = ({ start, end }) => {
   );
 };
 
-const SnakeComponent = ({ start, end, color }) => {
+// Builds a wavy, tapering snake body from head (start square) to tail (end square).
+const snakeGeometry = (start, end) => {
   const s = getSquareCoords(start, 'bottom');
   const e = getSquareCoords(end, 'top');
   const midX = (s.x + e.x) / 2;
   const midY = (s.y + e.y) / 2;
-  const cp1x = midX + (s.y - e.y) * 0.25;
-  const cp1y = midY + (e.x - s.x) * 0.25;
-  const cp2x = midX - (s.y - e.y) * 0.25;
-  const cp2y = midY - (e.x - s.x) * 0.25;
-  const pathD = `M ${s.x} ${s.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${e.x} ${e.y}`;
+  const c1 = { x: midX + (s.y - e.y) * 0.25, y: midY + (e.x - s.x) * 0.25 };
+  const c2 = { x: midX - (s.y - e.y) * 0.25, y: midY - (e.x - s.x) * 0.25 };
+  const bez = (t) => {
+    const u = 1 - t;
+    return {
+      x: u * u * u * s.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * e.x,
+      y: u * u * u * s.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * e.y,
+    };
+  };
+  const N = 60;
+  const normalsOf = (pts) => pts.map((_, i) => {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: -dy / len, y: dx / len };
+  });
+  const base = Array.from({ length: N + 1 }, (_, i) => bez(i / N));
+  const baseN = normalsOf(base);
+  const L = Math.hypot(e.x - s.x, e.y - s.y);
+  const waves = Math.max(1.5, L / 16);
+  const amp = Math.min(2.2, 0.5 + L * 0.04);
+  const pts = base.map((p, i) => {
+    const t = i / N;
+    const off = amp * Math.sin(t * waves * 2 * Math.PI) * (0.5 + 0.5 * (1 - t));
+    return { x: p.x + baseN[i].x * off, y: p.y + baseN[i].y * off };
+  });
+  const normals = normalsOf(pts);
+  const halfWidth = (t) => 1.25 * (1 - t) + 0.15;
+  const left = pts.map((p, i) => ({ x: p.x + normals[i].x * halfWidth(i / N), y: p.y + normals[i].y * halfWidth(i / N) }));
+  const right = pts.map((p, i) => ({ x: p.x - normals[i].x * halfWidth(i / N), y: p.y - normals[i].y * halfWidth(i / N) }));
+  const bodyD = 'M ' + left.map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' L ')
+    + ' L ' + right.reverse().map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' L ') + ' Z';
+  const spineD = 'M ' + pts.slice(3).map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' L ');
+  const pointAt = (t) => pts[Math.round(Math.min(1, Math.max(0, t)) * N)];
+  return { pts, bodyD, spineD, pointAt, headWidth: halfWidth(0) };
+};
+
+const SnakeComponent = ({ start, end, color, active, bulgeT, mouthOpen }) => {
+  const g = snakeGeometry(start, end);
+  const h = g.pts[0];
+  const n2 = g.pts[3];
+  const dl = Math.hypot(h.x - n2.x, h.y - n2.y) || 1;
+  const d = { x: (h.x - n2.x) / dl, y: (h.y - n2.y) / dl };   // direction the head points
+  const n = { x: -d.y, y: d.x };
+  const at = (fwd, side) => ({ x: h.x + d.x * fwd + n.x * side, y: h.y + d.y * fwd + n.y * side });
+  const pt = (p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  const k = mouthOpen ? 1.35 : 1;
+  const head = [at(-0.6, g.headWidth * 0.95), at(1.1 * k, 1.9 * k), at(3.4 * k, 0), at(1.1 * k, -1.9 * k), at(-0.6, -g.headWidth * 0.95)];
+  const tip = at(3.4 * k, 0);
+  const tongueBase = at(3.4 * k + 1.2, 0);
+  const bulge = bulgeT != null ? g.pointAt(bulgeT) : null;
+
   return (
-    <g opacity="0.8">
-      <path d={pathD} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeDasharray="3,1.5" />
-      <circle cx={s.x} cy={s.y} r="2" fill={color} stroke="white" strokeWidth="0.5" />
+    <g opacity={active ? 1 : OVERLAY_REST_OPACITY} style={{ transition: 'opacity 250ms' }}>
+      <path d={g.bodyD} fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth="0.25" strokeLinejoin="round" />
+      <path d={g.spineD} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.45" strokeDasharray="0.9,1.3" strokeLinecap="round" />
+      {bulge && <ellipse cx={bulge.x} cy={bulge.y} rx="2.3" ry="2.3" fill={color} stroke="rgba(0,0,0,0.4)" strokeWidth="0.3" />}
+      <polygon points={head.map(pt).join(' ')} fill={color} stroke="rgba(0,0,0,0.45)" strokeWidth="0.3" strokeLinejoin="round" />
+      {mouthOpen && <polygon points={[at(1.6 * k, 0.9), tip, at(1.6 * k, -0.9)].map(pt).join(' ')} fill="#450a0a" />}
+      {[1, -1].map((side) => {
+        const eye = at(1.3 * k, side * 0.95 * k);
+        return (
+          <g key={side}>
+            <circle cx={eye.x} cy={eye.y} r="0.5" fill="#fef9c3" />
+            <ellipse cx={eye.x} cy={eye.y} rx="0.14" ry="0.38" fill="#111" transform={`rotate(${(Math.atan2(d.y, d.x) * 180) / Math.PI} ${eye.x} ${eye.y})`} />
+          </g>
+        );
+      })}
+      <polyline
+        className="snake-tongue"
+        points={[tip, tongueBase, at(3.4 * k + 2, 0.55)].map(pt).join(' ') + ' ' + [tongueBase, at(3.4 * k + 2, -0.55)].map(pt).join(' ')}
+        fill="none" stroke="#dc2626" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"
+      />
     </g>
   );
 };
@@ -150,6 +232,52 @@ export default function MobileApp() {
   const [highestLokaLevel, setHighestLokaLevel] = useState(1);
   const [celebratingRow, setCelebratingRow] = useState(null);
   const [showLokaDetails, setShowLokaDetails] = useState(false);
+  // Board animation: marker position override, plus which snake/ladder is active.
+  const [markerAnim, setMarkerAnim] = useState(null); // { x, y, scale }
+  const [activeLadder, setActiveLadder] = useState(null);
+  const [activeSnake, setActiveSnake] = useState(null); // { from, bulgeT, mouthOpen }
+
+  const climbLadder = async (from, to) => {
+    const s = getSquareCoords(from);
+    const e = getSquareCoords(to);
+    const dist = Math.hypot(e.x - s.x, e.y - s.y);
+    const rungs = Math.max(3, Math.round(dist / 4));
+    setActiveLadder(from);
+    await animateFor(300, () => {});
+    await animateFor(500 + dist * 28, (p) => {
+      const hop = Math.sin(((p * rungs) % 1) * Math.PI) * 1.6;
+      setMarkerAnim({ x: s.x + (e.x - s.x) * p, y: s.y + (e.y - s.y) * p - hop, scale: 1.15 });
+    });
+    setPlayerPosition(to);
+    setMarkerAnim(null);
+    await animateFor(250, () => {});
+    setActiveLadder(null);
+  };
+
+  const swallowBySnake = async (from, to) => {
+    const g = snakeGeometry(from, to);
+    const start = getSquareCoords(from);
+    const head = g.pts[0];
+    const tail = getSquareCoords(to);
+    setActiveSnake({ from, bulgeT: null, mouthOpen: true });
+    await animateFor(350, () => {});
+    await animateFor(450, (p) => {
+      const q = easeInOut(p);
+      setMarkerAnim({ x: start.x + (head.x - start.x) * q, y: start.y + (head.y - start.y) * q, scale: 1 - q });
+    });
+    setActiveSnake({ from, bulgeT: 0, mouthOpen: false });
+    await animateFor(1300, (p) => {
+      setActiveSnake({ from, bulgeT: easeInOut(p), mouthOpen: false });
+    });
+    setActiveSnake({ from, bulgeT: null, mouthOpen: false });
+    await animateFor(300, (p) => {
+      setMarkerAnim({ x: tail.x, y: tail.y, scale: p });
+    });
+    setPlayerPosition(to);
+    setMarkerAnim(null);
+    await animateFor(250, () => {});
+    setActiveSnake(null);
+  };
 
   const startReadingPause = () => {
     setFlashing(true);
@@ -198,14 +326,12 @@ export default function MobileApp() {
       setModalData({ type: 'win', ...squaresData[target] });
     } else if (ladders[target]) {
       const lad = ladders[target];
-      setTimeout(() => {
-        setModalData({ type: 'ladder', from: target, ...lad });
-      }, 200);
+      await climbLadder(target, lad.to);
+      setModalData({ type: 'ladder', from: target, ...lad });
     } else if (snakes[target]) {
       const snk = snakes[target];
-      setTimeout(() => {
-        setModalData({ type: 'snake', from: target, ...snk });
-      }, 200);
+      await swallowBySnake(target, snk.to);
+      setModalData({ type: 'snake', from: target, ...snk });
     } else {
       settle(target);
     }
@@ -236,6 +362,9 @@ export default function MobileApp() {
   };
 
   const handleReset = () => {
+    setMarkerAnim(null);
+    setActiveLadder(null);
+    setActiveSnake(null);
     setPlayerPosition(1);
     setWin(false);
     setModalData(null);
@@ -289,9 +418,10 @@ export default function MobileApp() {
                     <div
                       key={num}
                       style={{ backgroundColor: bg, transition: 'background-color 300ms' }}
-                      className={`border-[0.5px] border-slate-100 flex items-center justify-center ${isCelebrating ? 'animate-pulse' : ''}`}
+                      className={`border-[0.5px] border-slate-100 flex flex-col items-center justify-center overflow-hidden px-[1px] ${isCelebrating ? 'animate-pulse' : ''}`}
                     >
-                      <span className={`text-[9px] font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
+                      <span className={`text-[8px] leading-none font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
+                      <span className={`text-[8px] leading-[1.15] font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{squaresData[num]?.name}</span>
                     </div>
                   );
                 });
@@ -299,16 +429,34 @@ export default function MobileApp() {
             </div>
 
             <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
-              {Object.entries(ladders).map(([start, data]) => <LadderComponent key={start} start={parseInt(start)} end={data.to} />)}
-              {Object.entries(snakes).map(([start, data]) => <SnakeComponent key={start} start={parseInt(start)} end={data.to} color={data.color} />)}
+              {Object.entries(ladders).map(([start, data]) => <LadderComponent key={start} start={parseInt(start)} end={data.to} active={activeLadder === parseInt(start)} />)}
+              {Object.entries(snakes).map(([start, data]) => {
+                const isActive = activeSnake?.from === parseInt(start);
+                return (
+                  <SnakeComponent
+                    key={start}
+                    start={parseInt(start)}
+                    end={data.to}
+                    color={data.color}
+                    active={isActive}
+                    bulgeT={isActive ? activeSnake.bulgeT : null}
+                    mouthOpen={isActive && activeSnake.mouthOpen}
+                  />
+                );
+              })}
             </svg>
 
             {(() => {
-              const coords = getSquareCoords(playerPosition);
+              const coords = markerAnim || getSquareCoords(playerPosition);
               return (
                 <div
                   className="absolute w-6 h-6 -ml-3 -mt-3 z-40 flex items-center justify-center"
-                  style={{ left: `${coords.x}%`, top: `${coords.y}%`, transition: 'left 300ms, top 300ms' }}
+                  style={{
+                    left: `${coords.x}%`,
+                    top: `${coords.y}%`,
+                    transform: `scale(${markerAnim ? markerAnim.scale : 1})`,
+                    transition: markerAnim ? 'none' : 'left 300ms, top 300ms',
+                  }}
                 >
                   <div className="w-full h-full bg-blue-700 border-2 border-white rounded-full shadow-lg flex items-center justify-center text-[10px] text-white font-black animate-marker-pulse">
                     P

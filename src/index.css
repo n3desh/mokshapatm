@@ -64,6 +64,22 @@ body {
   cursor: pointer;
 }
 
+@keyframes snake-tongue {
+  0%, 70%, 100% { opacity: 0; }
+  75%, 95%      { opacity: 1; }
+}
+.snake-tongue {
+  animation: snake-tongue 2.2s ease-in-out infinite;
+}
+
+@keyframes ladder-glow {
+  0%, 100% { filter: drop-shadow(0 0 0.6px #fbbf24); }
+  50%      { filter: drop-shadow(0 0 2px #f59e0b); }
+}
+.ladder-active {
+  animation: ladder-glow 0.6s ease-in-out infinite;
+}
+
 @keyframes bleed-drip {
   0%   { transform: translateY(-110%) scaleY(0.6); opacity: 0; }
   20%  { opacity: 1; }
