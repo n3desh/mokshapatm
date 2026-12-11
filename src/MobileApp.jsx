@@ -217,6 +217,39 @@ const SnakeComponent = ({ start, end, color, active, bulgeT, mouthOpen }) => {
   );
 };
 
+// Original player character: a little pilgrim with a saffron turban.
+const PilgrimMarker = () => (
+  <svg viewBox="0 0 32 32" className="w-full h-full animate-pilgrim-bob drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)]" aria-label="Player">
+    <ellipse cx="16" cy="30.5" rx="7" ry="1.3" fill="rgba(0,0,0,0.25)" />
+    {/* legs */}
+    <rect x="12" y="24" width="3" height="5.5" rx="1.2" fill="#7c2d12" />
+    <rect x="17" y="24" width="3" height="5.5" rx="1.2" fill="#7c2d12" />
+    <ellipse cx="13.2" cy="29.6" rx="2.2" ry="1" fill="#451a03" />
+    <ellipse cx="18.8" cy="29.6" rx="2.2" ry="1" fill="#451a03" />
+    {/* robe */}
+    <path d="M9.5 25 Q10 16 16 15.5 Q22 16 22.5 25 Z" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="0.6" />
+    <path d="M16 15.8 L13.5 25 M16 15.8 L18.5 25" stroke="#facc15" strokeWidth="0.8" />
+    {/* arms */}
+    <path d="M11.5 17.5 Q9.5 20 10 22.5" stroke="#f2c29b" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <path d="M20.5 17.5 Q22.5 20 22 22.5" stroke="#f2c29b" strokeWidth="2" fill="none" strokeLinecap="round" />
+    {/* head */}
+    <circle cx="16" cy="11" r="5" fill="#f2c29b" stroke="#c98d63" strokeWidth="0.5" />
+    {/* turban */}
+    <path d="M10.6 10.2 Q10.5 4 16 4 Q21.5 4 21.4 10.2 Q16 7.6 10.6 10.2 Z" fill="#f97316" stroke="#c2410c" strokeWidth="0.6" />
+    <path d="M11.5 8 Q16 5.8 20.5 8" stroke="#fdba74" strokeWidth="0.7" fill="none" />
+    <circle cx="16" cy="6.4" r="1" fill="#facc15" stroke="#b45309" strokeWidth="0.3" />
+    {/* face */}
+    <circle cx="14.2" cy="11.6" r="0.75" fill="#1f2937" />
+    <circle cx="17.8" cy="11.6" r="0.75" fill="#1f2937" />
+    <circle cx="14.4" cy="11.3" r="0.25" fill="#fff" />
+    <circle cx="18" cy="11.3" r="0.25" fill="#fff" />
+    <circle cx="16" cy="9.6" r="0.45" fill="#dc2626" />
+    <path d="M14.3 13.8 Q16 15.2 17.7 13.8" stroke="#7c2d12" strokeWidth="0.6" fill="none" strokeLinecap="round" />
+    <circle cx="12.9" cy="13.2" r="0.8" fill="#fca5a5" opacity="0.6" />
+    <circle cx="19.1" cy="13.2" r="0.8" fill="#fca5a5" opacity="0.6" />
+  </svg>
+);
+
 export default function MobileApp() {
   const { t } = useLang();
   const { ui, squaresData, lokasData, ladders, snakes, squareDetails, lokaDetails } = t;
@@ -450,7 +483,7 @@ export default function MobileApp() {
               const coords = markerAnim || getSquareCoords(playerPosition);
               return (
                 <div
-                  className="absolute w-6 h-6 -ml-3 -mt-3 z-40 flex items-center justify-center"
+                  className="absolute w-8 h-8 -ml-4 -mt-6 z-40 flex items-center justify-center"
                   style={{
                     left: `${coords.x}%`,
                     top: `${coords.y}%`,
@@ -458,9 +491,7 @@ export default function MobileApp() {
                     transition: markerAnim ? 'none' : 'left 300ms, top 300ms',
                   }}
                 >
-                  <div className="w-full h-full bg-blue-700 border-2 border-white rounded-full shadow-lg flex items-center justify-center text-[10px] text-white font-black animate-marker-pulse">
-                    P
-                  </div>
+                  <PilgrimMarker />
                 </div>
               );
             })()}
@@ -908,12 +939,6 @@ export default function MobileApp() {
                   </div>
                   <p className="text-sm text-slate-600 mb-7 px-2 leading-relaxed font-medium">{modalData.description}</p>
                   <div className="space-y-2.5">
-                    <button
-                      onClick={() => setShowLokaDetails(true)}
-                      className="w-full py-3.5 bg-amber-500 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
-                    >
-                      <BookOpen className="w-4 h-4" /> {ui.moreDetails}
-                    </button>
                     <button
                       onClick={closeModal}
                       className="w-full py-3.5 bg-blue-800 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-lg active:scale-95 transition-transform"

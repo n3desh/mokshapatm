@@ -80,6 +80,14 @@ body {
   animation: ladder-glow 0.6s ease-in-out infinite;
 }
 
+@keyframes pilgrim-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8%); }
+}
+.animate-pilgrim-bob {
+  animation: pilgrim-bob 0.9s ease-in-out infinite;
+}
+
 @keyframes bleed-drip {
   0%   { transform: translateY(-110%) scaleY(0.6); opacity: 0; }
   20%  { opacity: 1; }
