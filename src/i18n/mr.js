@@ -17,7 +17,7 @@ export default {
   label: 'मराठी',
 
   ui: {
-    title: 'मोक्षपटम्',
+    title: 'मोक्षपट',
     rollDice: '',
     movementKarma: 'गती हेच कर्म आहे',
     roll: 'खेळा',

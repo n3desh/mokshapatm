@@ -12,7 +12,7 @@ export default {
   label: 'English',
 
   ui: {
-    title: 'MOKSHA PATAM',
+    title: 'MOKSHAPAT',
     rollDice: 'Roll Dice',
     movementKarma: 'Movement is Karma',
     roll: 'PLAY',
