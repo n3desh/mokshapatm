@@ -326,22 +326,25 @@ export default function MobileApp() {
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between bg-white p-4 rounded-3xl border-2 border-blue-900/5 shadow-xl">
-            <div className="flex items-center gap-4">
-              <DiceFace value={diceValue} className="w-14 h-14" />
-              <div>
-                {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
-                <div className="text-[10px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
+          {(() => {
+            const canRoll = !isAnimating && !isRolling && !win && !flashing;
+            return (
+              <div className="mt-4 flex items-center gap-4 bg-white p-4 rounded-3xl border-2 border-blue-900/5 shadow-xl">
+                <button
+                  onClick={handleRoll}
+                  disabled={!canRoll}
+                  aria-label={ui.roll}
+                  className={`rounded-2xl active:scale-90 transition-transform disabled:opacity-40 ${canRoll ? 'animate-dice-ready' : ''}`}
+                >
+                  <DiceFace value={diceValue} className="w-16 h-16" />
+                </button>
+                <div>
+                  {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
+                  <div className="text-[10px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
+                </div>
               </div>
-            </div>
-            <button
-              onClick={handleRoll}
-              disabled={isAnimating || isRolling || win || flashing}
-              className={`px-10 py-4 text-white text-sm font-black rounded-2xl shadow-xl active:scale-95 disabled:opacity-30 uppercase tracking-widest ${(!isAnimating && !isRolling && !win && !flashing) ? 'animate-pulse-attract' : 'bg-blue-800 transition-all'}`}
-            >
-              {ui.roll}
-            </button>
-          </div>
+            );
+          })()}
 
           <div className="mt-8 flex flex-col items-center gap-2 text-slate-400">
             <div className="text-[10px] font-black uppercase tracking-widest">{ui.learnAboutRealms}</div>
