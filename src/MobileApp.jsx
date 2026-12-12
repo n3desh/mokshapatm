@@ -121,13 +121,13 @@ const LadderComponent = ({ start, end, active }) => {
     const t = i / rungCount;
     const rx = s.x + (e.x - s.x) * t;
     const ry = s.y + (e.y - s.y) * t;
-    rungs.push(<line key={i} x1={rx - offsetX} y1={ry - offsetY} x2={rx + offsetX} y2={ry + offsetY} stroke="#451a03" strokeWidth="0.8" strokeLinecap="round" />);
+    rungs.push(<line key={i} x1={rx - offsetX} y1={ry - offsetY} x2={rx + offsetX} y2={ry + offsetY} stroke="#ea580c" strokeWidth="0.8" strokeLinecap="round" />);
   }
 
   return (
     <g opacity={active ? 1 : OVERLAY_REST_OPACITY} className={active ? 'ladder-active' : ''} style={{ transition: 'opacity 250ms' }}>
-      <line x1={s.x - offsetX} y1={s.y - offsetY} x2={e.x - offsetX} y2={e.y - offsetY} stroke="#451a03" strokeWidth="1.2" strokeLinecap="round" />
-      <line x1={s.x + offsetX} y1={s.y + offsetY} x2={e.x + offsetX} y2={e.y + offsetY} stroke="#451a03" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1={s.x - offsetX} y1={s.y - offsetY} x2={e.x - offsetX} y2={e.y - offsetY} stroke="#ea580c" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1={s.x + offsetX} y1={s.y + offsetY} x2={e.x + offsetX} y2={e.y + offsetY} stroke="#ea580c" strokeWidth="1.2" strokeLinecap="round" />
       {rungs}
     </g>
   );
@@ -508,7 +508,7 @@ export default function MobileApp() {
           {(() => {
             const canRoll = !isAnimating && !isRolling && !win && !flashing;
             return (
-              <div className="mt-4 flex items-center gap-4 bg-white p-4 rounded-3xl border-2 border-blue-900/5 shadow-xl">
+              <div className="mt-4 flex flex-col items-center gap-2 bg-white p-4 rounded-3xl border-2 border-blue-900/5 shadow-xl">
                 <button
                   onClick={handleRoll}
                   disabled={!canRoll}
@@ -517,7 +517,7 @@ export default function MobileApp() {
                 >
                   <DiceFace value={diceValue} className="w-16 h-16" />
                 </button>
-                <div>
+                <div className="text-center">
                   {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
                   <div className="text-[10px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
                 </div>
