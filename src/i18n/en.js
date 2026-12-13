@@ -55,6 +55,8 @@ export default {
     playAgain: 'Play Again',
     brahmanLokaCaption: 'Brahman-loka • Loka 8 of 8',
     mokshaTagline: 'मोक्ष • Moksha',
+    backTo: (name) => `Back to ${name}`,
+    consoleMsg: 'Every fall is a lesson. Rise again.',
   },
 
   squaresData: {

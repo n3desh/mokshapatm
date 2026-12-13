@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Star,
   ShieldCheck,
@@ -10,6 +10,7 @@ import {
   BookOpen,
   ArrowLeft,
   Crown,
+  Heart,
   Skull,
   TrendingUp,
   TrendingDown,
@@ -275,7 +276,8 @@ export default function Game({ layout = 'mobile' }) {
   const [flashing, setFlashing] = useState(false);
   const [highestLokaLevel, setHighestLokaLevel] = useState(1);
   const [celebratingRow, setCelebratingRow] = useState(null);
-  const [showLokaDetails, setShowLokaDetails] = useState(false);
+  const [lokaCelebration, setLokaCelebration] = useState(null); // { level, name, sanskrit, pos }
+  const celebrationTimer = useRef(null);
   // Board animation: marker position override, plus which snake/ladder is active.
   const [markerAnim, setMarkerAnim] = useState(null); // { x, y, scale }
   const [activeLadder, setActiveLadder] = useState(null);
@@ -331,21 +333,61 @@ export default function Game({ layout = 'mobile' }) {
     }, 2000);
   };
 
-  const settle = (finalPos) => {
+  // After a move: celebrate a newly reached loka, console a fall to a lower
+  // loka (snake), then show the square card.
+  const settle = (finalPos, fromPos) => {
     const newLevel = getLokaLevel(finalPos);
-    if (newLevel > highestLokaLevel) {
-      setHighestLokaLevel(newLevel);
-      const loka = getLoka(finalPos);
-      setCelebratingRow(newLevel - 1);
-      setShowLokaDetails(false);
-      setModalData({ type: 'loka', ...loka });
-    } else {
-      startReadingPause();
+    const fellToLowerLoka = fromPos != null && getLokaLevel(fromPos) > newLevel;
+    const mood = newLevel > highestLokaLevel ? 'celebrate' : fellToLowerLoka ? 'console' : null;
+    if (!mood) {
+      setModalData({ type: 'detail', num: finalPos, auto: true });
+      return;
     }
+    const loka = getLoka(finalPos);
+    if (mood === 'celebrate') {
+      setHighestLokaLevel(newLevel);
+      setCelebratingRow(newLevel - 1);
+    }
+    setLokaCelebration({ mood, level: newLevel, name: loka?.name, sanskrit: loka?.sanskrit, pos: finalPos });
+    celebrationTimer.current = setTimeout(() => {
+      celebrationTimer.current = null;
+      setLokaCelebration(null);
+      setCelebratingRow(null);
+      setModalData({ type: 'detail', num: finalPos, auto: true });
+    }, 2400);
+  };
+
+  // Cards on the board (square / ladder / snake / loka) don't block the dice:
+  // rolling dismisses them and moves on.
+  const boardCardOpen =
+    lokaCelebration != null ||
+    (modalData != null && (
+      modalData.type === 'ladder' || modalData.type === 'snake' || modalData.type === 'loka' ||
+      (modalData.type === 'detail' && (modalData.auto || isDesktop))
+    ));
+  const canRoll = !isRolling && !win && (boardCardOpen || (!isAnimating && !flashing));
+
+  // Skip whatever is left of the current turn's popups, keeping its outcome.
+  const fastForward = () => {
+    if (celebrationTimer.current) {
+      clearTimeout(celebrationTimer.current);
+      celebrationTimer.current = null;
+    }
+    const pos = (modalData?.type === 'ladder' || modalData?.type === 'snake') ? modalData.to : playerPosition;
+    setPlayerPosition(pos);
+    const level = getLokaLevel(pos);
+    if (level > highestLokaLevel) setHighestLokaLevel(level);
+    setLokaCelebration(null);
+    setCelebratingRow(null);
+    setModalData(null);
+    setFlashing(false);
+    return pos;
   };
 
   const handleRoll = async () => {
-    if (isAnimating || isRolling || win || flashing) return;
+    if (!canRoll) return;
+    const startPos = boardCardOpen ? fastForward() : playerPosition;
+    setIsAnimating(true);
     setIsRolling(true);
 
     let roll = 1;
@@ -356,7 +398,7 @@ export default function Game({ layout = 'mobile' }) {
     }
 
     setIsRolling(false);
-    let currentPos = playerPosition;
+    let currentPos = startPos;
     let target = Math.min(currentPos + roll, TOTAL_SQUARES);
 
     setIsAnimating(true);
@@ -384,13 +426,17 @@ export default function Game({ layout = 'mobile' }) {
   const closeModal = () => {
     const data = modalData;
     setModalData(null);
+    if (data?.type === 'detail' && data.auto) {
+      // End of turn: the player has read about the square they landed on.
+      setIsAnimating(false);
+      return;
+    }
     if (data?.type === 'detail' || data?.type === 'lokaDetail') {
       return;
     }
     if (data?.type === 'loka') {
       setCelebratingRow(null);
-      setShowLokaDetails(false);
-      startReadingPause();
+      setModalData({ type: 'detail', num: playerPosition, auto: true });
       return;
     }
     if (data?.type === 'win') {
@@ -399,13 +445,18 @@ export default function Game({ layout = 'mobile' }) {
     }
     if (data?.to) {
       setPlayerPosition(data.to);
-      settle(data.to);
+      settle(data.to, data.from);
     } else {
       startReadingPause();
     }
   };
 
   const handleReset = () => {
+    if (celebrationTimer.current) {
+      clearTimeout(celebrationTimer.current);
+      celebrationTimer.current = null;
+    }
+    setLokaCelebration(null);
     setMarkerAnim(null);
     setActiveLadder(null);
     setActiveSnake(null);
@@ -416,10 +467,158 @@ export default function Game({ layout = 'mobile' }) {
     setFlashing(false);
     setHighestLokaLevel(1);
     setCelebratingRow(null);
-    setShowLokaDetails(false);
   };
 
   const currentSq = squaresData[playerPosition];
+
+  // Square information card. Shown on the board itself after a move (and on
+  // desktop when a square is clicked); full screen for the mobile "More" button.
+  const detailOnBoard = modalData?.type === 'detail' && (modalData.auto || isDesktop);
+  const renderSquareCard = (onBoard) => {
+    const sq = squaresData[modalData.num];
+    const detailHtml = squareDetails[modalData.num];
+    const compact = onBoard && !isDesktop;
+    return (
+      <div
+        className={`relative w-full bg-white shadow-2xl border-blue-200 flex flex-col overflow-hidden ${onBoard ? (isDesktop ? 'max-w-md rounded-3xl border-[3px] animate-card-in' : 'rounded-2xl border-2 animate-card-in') : 'max-w-sm rounded-[2rem] border-[3px]'}`}
+        style={{ maxHeight: onBoard ? '100%' : '85vh' }}
+      >
+        <button
+          onClick={closeModal}
+          className={`absolute z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-90 transition-transform ${compact ? 'top-2.5 right-2.5' : 'top-4 right-4'}`}
+          aria-label="Close"
+        >
+          <X className="w-4 h-4 text-slate-600" strokeWidth={3} />
+        </button>
+
+        <div className={`border-b border-slate-100 bg-gradient-to-br from-blue-50 to-white ${compact ? 'px-4 pt-3 pb-2.5' : 'px-6 pt-6 pb-4'}`}>
+          <div className="text-[10px] font-black text-blue-600 uppercase tracking-[0.25em]">{ui.square} {modalData.num}</div>
+          <div className={`font-black text-blue-950 mt-0.5 leading-tight pr-8 ${compact ? 'text-xl' : 'text-3xl'}`}>{sq?.name}</div>
+          <div className={`font-bold text-amber-700 mt-0.5 uppercase tracking-wide ${compact ? 'text-xs' : 'text-sm'}`}>{sq?.translation}</div>
+          {sq?.meaning && <p className={`font-semibold text-slate-700 leading-snug ${compact ? 'text-xs mt-1' : 'text-sm mt-2'}`}>{sq.meaning}</p>}
+        </div>
+
+        <div className={`flex-1 overflow-y-auto ${compact ? 'px-4 py-3' : 'px-6 py-5'}`}>
+          {detailHtml ? (
+            <div
+              className={`square-detail-body text-slate-700 leading-relaxed ${compact ? 'text-[12px]' : 'text-[13px]'}`}
+              dangerouslySetInnerHTML={{ __html: detailHtml }}
+            />
+          ) : (
+            <p className="text-[13px] text-slate-500 italic">{ui.noCommentary}</p>
+          )}
+        </div>
+
+        <div className={`border-t border-slate-100 ${compact ? 'px-4 pb-3 pt-2' : 'px-6 pb-5 pt-3'}`}>
+          <button
+            onClick={closeModal}
+            className={`w-full bg-blue-800 text-white font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform ${compact ? 'py-2.5 text-xs' : 'py-3.5 text-sm'}`}
+          >
+            {modalData.auto ? ui.continueJourney : ui.close}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  // Ladder / snake result cards, shown on the board like the square card.
+  const renderMoveCard = () => {
+    const isLadder = modalData.type === 'ladder';
+    const color = isLadder ? '#059669' : modalData.color;
+    const Icon = isLadder ? TrendingUp : Skull;
+    const ArrowIcon = isLadder ? TrendingUp : TrendingDown;
+    const d = isDesktop;
+    return (
+      <div
+        className={`relative w-full flex flex-col overflow-hidden text-center shadow-2xl animate-card-in ${d ? 'max-w-md rounded-3xl border-[3px]' : 'rounded-2xl border-2'}`}
+        style={{
+          maxHeight: '100%',
+          borderColor: isLadder ? '#6ee7b7' : color,
+          background: isLadder ? '#ffffff' : 'linear-gradient(to bottom right, #fef2f2, #ffe4e6)',
+        }}
+      >
+        <div className={`flex-1 overflow-y-auto ${d ? 'px-8 pt-7 pb-4' : 'px-4 pt-4 pb-2'}`}>
+          <div
+            className={`mx-auto w-fit rounded-full border-4 border-white shadow-xl ${d ? 'p-3.5 mb-3' : 'p-2 mb-2'} ${isLadder ? 'bg-gradient-to-br from-emerald-500 to-sky-600 animate-bounce' : ''}`}
+            style={isLadder ? undefined : { backgroundColor: color }}
+          >
+            <Icon className={`text-white ${d ? 'w-8 h-8' : 'w-5 h-5'}`} strokeWidth={isLadder ? 3 : 2.5} />
+          </div>
+
+          <div className={`font-black uppercase tracking-[0.3em] ${d ? 'text-[11px]' : 'text-[9px]'}`} style={{ color: isLadder ? '#047857' : color }}>
+            {isLadder ? ui.aLadderAppears : ui.serpentStrikes}
+          </div>
+          <div className={`font-black text-slate-500 uppercase tracking-widest mt-0.5 ${d ? 'text-xs' : 'text-[10px]'}`}>
+            {isLadder ? ui.youHaveClimbed : ui.bittenBy}
+          </div>
+
+          <div className={`font-black leading-none ${d ? 'text-4xl mt-4' : 'text-2xl mt-2.5'} ${isLadder ? 'text-emerald-900' : 'text-red-950'}`}>{modalData.sanskrit}</div>
+          <div className={`font-black text-blue-950 uppercase tracking-widest ${d ? 'text-base mt-2' : 'text-xs mt-1'}`}>{modalData.name}</div>
+
+          <div
+            className={`inline-flex items-center gap-2 border-2 rounded-2xl ${d ? 'px-3 py-2 mt-4' : 'px-2.5 py-1 mt-2.5'}`}
+            style={isLadder ? { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' } : { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }}
+          >
+            <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: isLadder ? '#047857' : color }}>
+              {isLadder ? ui.lifted : ui.pulledDown}
+            </span>
+            <span className="text-xs font-black text-slate-900">{modalData.from}</span>
+            <ArrowIcon className="w-3 h-3" style={{ color: isLadder ? '#047857' : color }} strokeWidth={3} />
+            <span className="text-xs font-black text-slate-900">{modalData.to}</span>
+          </div>
+
+          <p className={`text-slate-700 leading-relaxed font-medium ${d ? 'text-[14px] mt-4' : 'text-[12px] mt-2.5'}`}>"{modalData.signifies}"</p>
+        </div>
+
+        <div className={d ? 'px-8 pb-6 pt-2' : 'px-4 pb-3 pt-1'}>
+          <button
+            onClick={closeModal}
+            className={`w-full text-white font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform ${d ? 'py-3.5 text-sm' : 'py-2.5 text-xs'} ${isLadder ? 'bg-gradient-to-r from-emerald-500 to-sky-600' : ''}`}
+            style={isLadder ? undefined : { background: `linear-gradient(to right, ${color}, #7f1d1d)` }}
+          >
+            {isLadder ? ui.riseContinue : ui.endureContinue}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const moveCardOverlay = (modalData?.type === 'ladder' || modalData?.type === 'snake') && (
+    <div
+      className={`absolute inset-0 z-[50] flex items-center justify-center overflow-hidden ${isDesktop ? 'p-8' : 'p-2.5'} ${modalData.type === 'ladder' ? 'bg-gradient-to-br from-emerald-600/45 via-sky-600/40 to-amber-500/45' : 'bg-gradient-to-br from-red-950/60 via-rose-950/55 to-black/60'} backdrop-blur-[1.5px]`}
+    >
+      {modalData.type === 'ladder'
+        ? Array.from({ length: 12 }).map((_, i) => (
+            <Sparkles
+              key={i}
+              className="absolute text-yellow-200 animate-pulse pointer-events-none"
+              style={{
+                left: `${(i * 41) % 100}%`,
+                top: `${(i * 29) % 100}%`,
+                width: `${10 + (i * 3) % 14}px`,
+                height: `${10 + (i * 3) % 14}px`,
+                animationDelay: `${(i * 0.15) % 1.4}s`,
+              }}
+            />
+          ))
+        : Array.from({ length: 9 }).map((_, i) => (
+            <div
+              key={i}
+              className="absolute top-0 rounded-b-full animate-drip pointer-events-none"
+              style={{
+                left: `${4 + i * 11}%`,
+                width: `${3 + (i % 3) * 2}px`,
+                height: `${22 + (i * 13) % 38}%`,
+                background: 'linear-gradient(to bottom, #b91c1c 0%, #7f1d1d 60%, transparent 100%)',
+                animationDelay: `${(i * 0.27) % 1.6}s`,
+                animationDuration: `${2.4 + (i % 3) * 0.4}s`,
+                opacity: 0.8,
+              }}
+            />
+          ))}
+      {renderMoveCard()}
+    </div>
+  );
 
   const boardEl = (
           <div className={`relative w-full mx-auto aspect-square border-blue-950 overflow-hidden bg-white shadow-2xl ${isDesktop ? 'border-[6px] rounded-3xl' : 'max-w-sm border-[4px] rounded-2xl'}`}
@@ -483,7 +682,9 @@ export default function Game({ layout = 'mobile' }) {
                     transition: markerAnim ? 'none' : 'left 300ms, top 300ms',
                   }}
                 >
-                  <PilgrimMarker />
+                  <div className={`w-full h-full ${lokaCelebration ? (lokaCelebration.mood === 'console' ? 'animate-pilgrim-sway' : 'animate-pilgrim-jump') : ''}`}>
+                    <PilgrimMarker />
+                  </div>
                 </div>
               );
             })()}
@@ -495,11 +696,79 @@ export default function Game({ layout = 'mobile' }) {
                 </div>
               </div>
             )}
+
+            {lokaCelebration && (() => {
+              const consoling = lokaCelebration.mood === 'console';
+              const row = lokaCelebration.level - 1;
+              const top = ((ROWS - 1 - row) * 100) / ROWS;
+              const h = 100 / ROWS;
+              const c = getSquareCoords(lokaCelebration.pos);
+              const bannerAbove = row < ROWS - 2;
+              return (
+                <>
+                  <div
+                    className={`absolute left-0 right-0 z-30 pointer-events-none overflow-hidden ${consoling ? 'animate-console-band' : 'animate-loka-band'}`}
+                    style={{ top: `${top}%`, height: `${h}%` }}
+                  >
+                    {!consoling && <div className="absolute inset-0 animate-loka-sweep bg-gradient-to-r from-transparent via-yellow-200/90 to-transparent" />}
+                  </div>
+                  {!consoling && (
+                    <div className="absolute inset-0 z-[45] pointer-events-none">
+                      {Array.from({ length: 16 }).map((_, i) => {
+                        const ang = (i / 16) * Math.PI * 2;
+                        const dist = isDesktop ? 120 + (i % 3) * 30 : 55 + (i % 3) * 15;
+                        return (
+                          <Sparkles
+                            key={i}
+                            className="absolute text-amber-400 animate-loka-burst"
+                            style={{
+                              left: `${c.x}%`,
+                              top: `${c.y}%`,
+                              width: isDesktop ? 22 : 12,
+                              height: isDesktop ? 22 : 12,
+                              '--dx': `${Math.cos(ang) * dist}px`,
+                              '--dy': `${Math.sin(ang) * dist}px`,
+                              animationDelay: `${(i % 4) * 0.08}s`,
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div
+                    className="absolute left-1/2 z-[46] pointer-events-none animate-loka-banner"
+                    style={{ top: bannerAbove ? `${top - h * (consoling ? 1.25 : 0.9)}%` : `${top + h * 1.1}%` }}
+                  >
+                    {consoling ? (
+                      <div className={`flex flex-col items-center bg-gradient-to-r from-sky-700 to-indigo-700 text-white rounded-2xl shadow-2xl border-2 border-white whitespace-nowrap ${isDesktop ? 'px-6 py-2.5' : 'px-3 py-1.5'}`}>
+                        <div className={`flex items-center gap-2 font-black ${isDesktop ? 'text-xl' : 'text-xs'}`}>
+                          <Heart className={`fill-current text-rose-200 ${isDesktop ? 'w-5 h-5' : 'w-3 h-3'}`} strokeWidth={3} />
+                          <span>{ui.backTo(lokaCelebration.name)}</span>
+                        </div>
+                        <div className={`font-semibold text-sky-100 ${isDesktop ? 'text-sm mt-0.5' : 'text-[9px]'}`}>{ui.consoleMsg}</div>
+                      </div>
+                    ) : (
+                      <div className={`flex items-center gap-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black rounded-full shadow-2xl border-2 border-white whitespace-nowrap ${isDesktop ? 'px-6 py-2.5 text-xl' : 'px-3 py-1 text-xs'}`}>
+                        <Crown className={isDesktop ? 'w-6 h-6' : 'w-3.5 h-3.5'} strokeWidth={3} />
+                        <span>{ui.lokaOf(lokaCelebration.level)} · {lokaCelebration.name}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
+
+            {moveCardOverlay}
+
+            {detailOnBoard && (
+              <div className={`absolute inset-0 z-[50] bg-blue-950/35 backdrop-blur-[1.5px] flex items-center justify-center ${isDesktop ? 'p-8' : 'p-2.5'}`}>
+                {renderSquareCard(true)}
+              </div>
+            )}
           </div>
   );
 
   const dicePanelEl = (() => {
-            const canRoll = !isAnimating && !isRolling && !win && !flashing;
             return (
               <div className={`${isDesktop ? 'p-6' : 'mt-4 p-4'} flex flex-col items-center gap-2 bg-white rounded-3xl border-2 border-blue-900/5 shadow-xl`}>
                 <button
@@ -694,169 +963,11 @@ export default function Game({ layout = 'mobile' }) {
           </div>
         )}
 
-        {modalData && modalData.type === 'ladder' && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-5 bg-gradient-to-br from-emerald-600 via-sky-600 to-amber-500 overflow-hidden">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <Sparkles
-                key={i}
-                className="absolute text-yellow-200 animate-pulse"
-                style={{
-                  left: `${(i * 41) % 100}%`,
-                  top: `${(i * 29) % 100}%`,
-                  width: `${10 + (i * 3) % 14}px`,
-                  height: `${10 + (i * 3) % 14}px`,
-                  animationDelay: `${(i * 0.15) % 1.4}s`,
-                  opacity: 0.85,
-                }}
-              />
-            ))}
-
-            <div className="relative w-full max-w-xs bg-white rounded-[2.5rem] px-7 pt-9 pb-6 text-center shadow-[0_20px_80px_rgba(0,0,0,0.4)] border-[3px] border-emerald-300">
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gradient-to-br from-emerald-500 to-sky-600 rounded-full p-3.5 shadow-2xl border-4 border-white animate-bounce">
-                <TrendingUp className="w-8 h-8 text-white" strokeWidth={3} />
-              </div>
-
-              <div className="mt-3 mb-4">
-                <div className="text-[10px] font-black text-emerald-700 uppercase tracking-[0.3em]">{ui.aLadderAppears}</div>
-                <div className="text-xs font-black text-slate-500 uppercase tracking-widest mt-1">{ui.youHaveClimbed}</div>
-              </div>
-
-              <div className="mb-4">
-                <div className="text-3xl font-black text-emerald-900 leading-none">{modalData.sanskrit}</div>
-                <div className="text-base font-black text-blue-950 uppercase tracking-widest mt-2">{modalData.name}</div>
-              </div>
-
-              <div className="bg-gradient-to-br from-emerald-50 to-sky-50 border-2 border-emerald-200 rounded-2xl px-3 py-2 mb-4 inline-flex items-center gap-2">
-                <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">{ui.lifted}</span>
-                <span className="text-xs font-black text-emerald-900">{modalData.from}</span>
-                <TrendingUp className="w-3 h-3 text-emerald-700" strokeWidth={3} />
-                <span className="text-xs font-black text-emerald-900">{modalData.to}</span>
-              </div>
-
-              <p className="text-[13px] text-slate-700 mb-6 px-1 leading-relaxed font-medium">"{modalData.signifies}"</p>
-
-              <button
-                onClick={closeModal}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-sky-600 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform"
-              >
-                {ui.riseContinue}
-              </button>
-            </div>
+        {modalData && modalData.type === 'detail' && !detailOnBoard && (
+          <div className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-blue-950/90 backdrop-blur-md">
+            {renderSquareCard(false)}
           </div>
         )}
-
-        {modalData && modalData.type === 'snake' && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-5 bg-gradient-to-br from-red-950 via-rose-950 to-black overflow-hidden">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div
-                key={i}
-                className="absolute top-0 rounded-b-full animate-drip"
-                style={{
-                  left: `${4 + i * 11}%`,
-                  width: `${4 + (i % 3) * 2}px`,
-                  height: `${22 + (i * 13) % 38}%`,
-                  background: 'linear-gradient(to bottom, #b91c1c 0%, #7f1d1d 60%, transparent 100%)',
-                  animationDelay: `${(i * 0.27) % 1.6}s`,
-                  animationDuration: `${2.4 + (i % 3) * 0.4}s`,
-                  opacity: 0.85,
-                }}
-              />
-            ))}
-
-            <div
-              className="relative w-full max-w-xs rounded-[2.5rem] px-7 pt-10 pb-6 text-center shadow-[0_20px_80px_rgba(127,29,29,0.7)] border-[3px]"
-              style={{
-                background: 'linear-gradient(to bottom right, #fef2f2, #ffe4e6)',
-                borderColor: modalData.color,
-              }}
-            >
-              <div
-                className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-full p-3.5 shadow-2xl border-4 border-white"
-                style={{ backgroundColor: modalData.color }}
-              >
-                <Skull className="w-8 h-8 text-white" strokeWidth={2.5} />
-              </div>
-
-              <div className="mt-2 mb-4">
-                <div className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: modalData.color }}>
-                  {ui.serpentStrikes}
-                </div>
-                <div className="text-xs font-black text-slate-500 uppercase tracking-widest mt-1">{ui.bittenBy}</div>
-              </div>
-
-              <div className="mb-4">
-                <div className="text-3xl font-black text-red-950 leading-none">{modalData.sanskrit}</div>
-                <div className="text-base font-black text-blue-950 uppercase tracking-widest mt-2">{modalData.name}</div>
-              </div>
-
-              <div
-                className="border-2 rounded-2xl px-3 py-2 mb-4 inline-flex items-center gap-2"
-                style={{ backgroundColor: '#fee2e2', borderColor: '#fca5a5' }}
-              >
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: modalData.color }}>{ui.pulledDown}</span>
-                <span className="text-xs font-black text-red-950">{modalData.from}</span>
-                <TrendingDown className="w-3 h-3" style={{ color: modalData.color }} strokeWidth={3} />
-                <span className="text-xs font-black text-red-950">{modalData.to}</span>
-              </div>
-
-              <p className="text-[13px] text-slate-700 mb-6 px-1 leading-relaxed font-medium">"{modalData.signifies}"</p>
-
-              <button
-                onClick={closeModal}
-                className="w-full py-3.5 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform"
-                style={{
-                  background: `linear-gradient(to right, ${modalData.color}, #7f1d1d)`,
-                }}
-              >
-                {ui.endureContinue}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {modalData && modalData.type === 'detail' && (() => {
-          const sq = squaresData[modalData.num];
-          const detailHtml = squareDetails[modalData.num];
-          return (
-            <div className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-blue-950/90 backdrop-blur-md">
-              <div className="relative w-full max-w-sm bg-white rounded-[2rem] shadow-2xl border-[3px] border-blue-200 flex flex-col overflow-hidden" style={{ maxHeight: '85vh' }}>
-                <button
-                  onClick={closeModal}
-                  className="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-90 transition-transform"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4 text-slate-600" strokeWidth={3} />
-                </button>
-
-                <div className="px-6 pt-6 pb-4 border-b border-slate-100 bg-gradient-to-br from-blue-50 to-white">
-                  <div className="text-[10px] font-black text-blue-600 uppercase tracking-[0.25em]">{ui.square} {modalData.num}</div>
-                  <div className="text-3xl font-black text-blue-950 mt-1 leading-tight pr-8">{sq?.name}</div>
-                  <div className="text-sm font-bold text-amber-700 mt-1 uppercase tracking-wide">{sq?.translation}</div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-6 py-5">
-                  {detailHtml ? (
-                    <div
-                      className="square-detail-body text-[13px] text-slate-700 leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: detailHtml }}
-                    />
-                  ) : (
-                    <p className="text-[13px] text-slate-500 italic">{ui.noCommentary}</p>
-                  )}
-                </div>
-
-                <div className="px-6 pb-5 pt-3 border-t border-slate-100">
-                  <button
-                    onClick={closeModal}
-                    className="w-full py-3.5 bg-blue-800 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform"
-                  >
-                    {ui.close}
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
 
         {modalData && modalData.type === 'lokaDetail' && (() => {
           const d = lokaDetails[modalData.level];
@@ -1020,67 +1131,6 @@ export default function Game({ layout = 'mobile' }) {
           </div>
         )}
 
-        {modalData && modalData.type === 'loka' && (
-          <div className="fixed inset-0 bg-gradient-to-br from-amber-950/95 to-blue-950/95 backdrop-blur-md z-[60] flex items-center justify-center p-6">
-            <div className="w-full max-w-xs bg-white rounded-[2.5rem] p-7 text-center shadow-2xl border-[3px] border-amber-400 relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400" />
-              <Sparkles className="absolute top-4 left-4 w-5 h-5 text-amber-400 animate-pulse" />
-              <Sparkles className="absolute top-6 right-5 w-4 h-4 text-amber-300 animate-pulse" style={{ animationDelay: '0.3s' }} />
-              <Sparkles className="absolute bottom-24 left-6 w-3 h-3 text-amber-400 animate-pulse" style={{ animationDelay: '0.6s' }} />
-
-              {!showLokaDetails ? (
-                <>
-                  <div className="mt-2 mb-3">
-                    <div className="text-[10px] font-black text-amber-700 uppercase tracking-[0.25em]">{ui.youHaveReached}</div>
-                    <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">{ui.lokaOf(modalData.level)}</div>
-                  </div>
-                  <div className="mb-4">
-                    <div className="text-3xl font-black text-blue-950 tracking-tight">{modalData.name}</div>
-                    <div className="text-base font-bold text-amber-600 mt-1">{modalData.sanskrit}</div>
-                  </div>
-                  <div className="flex justify-center gap-1 mb-5">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className={`h-1.5 rounded-full transition-all ${i < modalData.level ? 'bg-amber-400 w-3' : 'bg-slate-200 w-2'}`}
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm text-slate-600 mb-7 px-2 leading-relaxed font-medium">{modalData.description}</p>
-                  <div className="space-y-2.5">
-                    <button
-                      onClick={closeModal}
-                      className="w-full py-3.5 bg-blue-800 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-lg active:scale-95 transition-transform"
-                    >
-                      OK
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setShowLokaDetails(false)}
-                    className="absolute top-4 left-4 p-2 text-slate-400 active:scale-90"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <div className="mt-6 mb-4">
-                    <div className="text-[10px] font-black text-amber-700 uppercase tracking-[0.25em] mb-2">{ui.lokaOf(modalData.level)}</div>
-                    <div className="text-2xl font-black text-blue-950 tracking-tight">{modalData.name}</div>
-                    <div className="text-sm font-bold text-amber-600 mt-1">{modalData.sanskrit}</div>
-                  </div>
-                  <p className="text-[13px] text-slate-700 mb-7 px-1 leading-relaxed font-medium text-left">{modalData.details}</p>
-                  <button
-                    onClick={closeModal}
-                    className="w-full py-3.5 bg-blue-800 text-white text-sm font-black rounded-2xl uppercase tracking-widest shadow-lg active:scale-95 transition-transform"
-                  >
-                    {ui.continueJourney}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </main>
 
       {!isDesktop && (

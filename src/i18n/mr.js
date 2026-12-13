@@ -60,6 +60,8 @@ export default {
     playAgain: 'पुन्हा खेळा',
     brahmanLokaCaption: 'ब्रह्म-लोक • लोक ८/८',
     mokshaTagline: 'मोक्ष',
+    backTo: (name) => `पुन्हा ${name}ात`,
+    consoleMsg: 'प्रत्येक पतन एक धडा आहे. पुन्हा उभे राहा.',
   },
 
   squaresData: {
