@@ -57,6 +57,7 @@ export default {
     mokshaTagline: 'मोक्ष • Moksha',
     backTo: (name) => `Back to ${name}`,
     consoleMsg: 'Every fall is a lesson. Rise again.',
+    rollToContinue: 'Roll the dice to continue',
   },
 
   squaresData: {

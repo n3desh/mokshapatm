@@ -62,6 +62,7 @@ export default {
     mokshaTagline: 'मोक्ष',
     backTo: (name) => `पुन्हा ${name}ात`,
     consoleMsg: 'प्रत्येक पतन एक धडा आहे. पुन्हा उभे राहा.',
+    rollToContinue: 'पुढे जाण्यासाठी फासा टाका',
   },
 
   squaresData: {

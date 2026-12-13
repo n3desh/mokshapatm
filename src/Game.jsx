@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Crown,
   Heart,
+  Dices,
   Skull,
   TrendingUp,
   TrendingDown,
@@ -335,7 +336,29 @@ export default function Game({ layout = 'mobile' }) {
 
   // After a move: celebrate a newly reached loka, console a fall to a lower
   // loka (snake), then show the square card.
+  // Reaching a liberation square: big board celebration, then the win screen.
+  const triggerWin = (pos) => {
+    setWin(true);
+    setHighestLokaLevel(getLokaLevel(pos));
+    setLokaCelebration({ mood: 'win', level: getLokaLevel(pos), pos });
+    celebrationTimer.current = setTimeout(() => {
+      celebrationTimer.current = null;
+      setLokaCelebration(null);
+      setModalData({ type: 'win', ...squaresData[pos] });
+    }, 3400);
+  };
+
+  const continueAfterWin = () => {
+    setModalData(null);
+    setWin(false);
+    setIsAnimating(false);
+  };
+
   const settle = (finalPos, fromPos) => {
+    if (WINNING_SQUARES.includes(finalPos)) {
+      triggerWin(finalPos);
+      return;
+    }
     const newLevel = getLokaLevel(finalPos);
     const fellToLowerLoka = fromPos != null && getLokaLevel(fromPos) > newLevel;
     const mood = newLevel > highestLokaLevel ? 'celebrate' : fellToLowerLoka ? 'console' : null;
@@ -408,8 +431,7 @@ export default function Game({ layout = 'mobile' }) {
     }
 
     if (WINNING_SQUARES.includes(target)) {
-      setWin(true);
-      setModalData({ type: 'win', ...squaresData[target] });
+      triggerWin(target);
     } else if (ladders[target]) {
       const lad = ladders[target];
       await climbLadder(target, lad.to);
@@ -483,13 +505,13 @@ export default function Game({ layout = 'mobile' }) {
         className={`relative w-full bg-white shadow-2xl border-blue-200 flex flex-col overflow-hidden ${onBoard ? (isDesktop ? 'max-w-md rounded-3xl border-[3px] animate-card-in' : 'rounded-2xl border-2 animate-card-in') : 'max-w-sm rounded-[2rem] border-[3px]'}`}
         style={{ maxHeight: onBoard ? '100%' : '85vh' }}
       >
-        <button
+        {!modalData.auto && <button
           onClick={closeModal}
           className={`absolute z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-90 transition-transform ${compact ? 'top-2.5 right-2.5' : 'top-4 right-4'}`}
           aria-label="Close"
         >
           <X className="w-4 h-4 text-slate-600" strokeWidth={3} />
-        </button>
+        </button>}
 
         <div className={`border-b border-slate-100 bg-gradient-to-br from-blue-50 to-white ${compact ? 'px-4 pt-3 pb-2.5' : 'px-6 pt-6 pb-4'}`}>
           <div className="text-[10px] font-black text-blue-600 uppercase tracking-[0.25em]">{ui.square} {modalData.num}</div>
@@ -509,14 +531,21 @@ export default function Game({ layout = 'mobile' }) {
           )}
         </div>
 
-        <div className={`border-t border-slate-100 ${compact ? 'px-4 pb-3 pt-2' : 'px-6 pb-5 pt-3'}`}>
-          <button
-            onClick={closeModal}
-            className={`w-full bg-blue-800 text-white font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform ${compact ? 'py-2.5 text-xs' : 'py-3.5 text-sm'}`}
-          >
-            {modalData.auto ? ui.continueJourney : ui.close}
-          </button>
-        </div>
+        {modalData.auto ? (
+          <div className={`border-t border-slate-100 flex items-center justify-center gap-2 font-black text-blue-700 uppercase tracking-widest ${compact ? 'px-4 py-2 text-[10px]' : 'px-6 py-3.5 text-xs'}`}>
+            <Dices className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} strokeWidth={2.5} />
+            <span>{ui.rollToContinue}</span>
+          </div>
+        ) : (
+          <div className={`border-t border-slate-100 ${compact ? 'px-4 pb-3 pt-2' : 'px-6 pb-5 pt-3'}`}>
+            <button
+              onClick={closeModal}
+              className={`w-full bg-blue-800 text-white font-black rounded-2xl uppercase tracking-widest shadow-xl active:scale-95 transition-transform ${compact ? 'py-2.5 text-xs' : 'py-3.5 text-sm'}`}
+            >
+              {ui.close}
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -645,7 +674,7 @@ export default function Game({ layout = 'mobile' }) {
                       className={`border-[0.5px] border-slate-100 flex flex-col items-center justify-center overflow-hidden px-[1px] ${isDesktop ? 'cursor-pointer hover:brightness-95' : ''} ${isCelebrating ? 'animate-pulse' : ''}`}
                     >
                       <span className={`${isDesktop ? 'text-xs' : 'text-[8px]'} leading-none font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
-                      <span lang={t.code} className={`${isDesktop ? (t.code === 'en' ? 'text-[13px] leading-tight' : 'text-base leading-tight') : (t.code === 'en' ? 'text-[7px] leading-[1.05] [hyphens:auto]' : 'text-[8px] leading-[1.15]')} font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{t.code === 'en' ? cellLabelEn(squaresData[num]?.translation) : squaresData[num]?.name}</span>
+                      <span lang={t.code} className={`${isDesktop ? (t.code === 'en' ? 'text-[11px] leading-tight' : 'text-base leading-tight') : (t.code === 'en' ? 'text-[6px] leading-[1.1] [hyphens:auto]' : 'text-[8px] leading-[1.15]')} font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{t.code === 'en' ? cellLabelEn(squaresData[num]?.translation) : squaresData[num]?.name}</span>
                     </div>
                   );
                 });
@@ -697,7 +726,61 @@ export default function Game({ layout = 'mobile' }) {
               </div>
             )}
 
-            {lokaCelebration && (() => {
+            {lokaCelebration?.mood === 'win' && (
+              <div className="absolute inset-0 z-[46] pointer-events-none overflow-hidden">
+                <div className="absolute inset-0 animate-win-glow" />
+                {Array.from({ length: 48 }).map((_, i) => {
+                  const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#facc15'];
+                  return (
+                    <div
+                      key={i}
+                      className="absolute top-0 animate-confetti"
+                      style={{
+                        left: `${(i * 37) % 100}%`,
+                        width: isDesktop ? 10 : 6,
+                        height: isDesktop ? 16 : 9,
+                        backgroundColor: colors[i % colors.length],
+                        borderRadius: i % 3 === 0 ? '50%' : '2px',
+                        '--drift': `${((i * 23) % 60) - 30}px`,
+                        '--spin': `${360 + (i * 47) % 540}deg`,
+                        animationDelay: `${(i * 0.07) % 1.6}s`,
+                        animationDuration: `${2 + (i % 5) * 0.3}s`,
+                      }}
+                    />
+                  );
+                })}
+                {Array.from({ length: 24 }).map((_, i) => {
+                  const c = getSquareCoords(lokaCelebration.pos);
+                  const ang = (i / 24) * Math.PI * 2;
+                  const dist = isDesktop ? 200 + (i % 3) * 50 : 90 + (i % 3) * 25;
+                  return (
+                    <Sparkles
+                      key={`s${i}`}
+                      className="absolute text-amber-300 animate-loka-burst"
+                      style={{
+                        left: `${c.x}%`,
+                        top: `${c.y}%`,
+                        width: isDesktop ? 28 : 14,
+                        height: isDesktop ? 28 : 14,
+                        '--dx': `${Math.cos(ang) * dist}px`,
+                        '--dy': `${Math.sin(ang) * dist}px`,
+                        animationDelay: `${(i % 6) * 0.15}s`,
+                        animationIterationCount: 2,
+                      }}
+                    />
+                  );
+                })}
+                <div className="absolute left-1/2 top-1/2 animate-win-banner">
+                  <div className={`flex flex-col items-center bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-white rounded-3xl shadow-[0_10px_50px_rgba(0,0,0,0.45)] border-4 border-white whitespace-nowrap ${isDesktop ? 'px-12 py-6' : 'px-6 py-3'}`}>
+                    <Crown className={`fill-white ${isDesktop ? 'w-14 h-14' : 'w-8 h-8'}`} />
+                    <div className={`font-black uppercase tracking-[0.3em] text-amber-100 ${isDesktop ? 'text-sm mt-2' : 'text-[9px] mt-1'}`}>{ui.mokshaTagline}</div>
+                    <div className={`font-black tracking-tight ${isDesktop ? 'text-4xl mt-1' : 'text-lg'}`}>{ui.ultimateLiberation}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {lokaCelebration && lokaCelebration.mood !== 'win' && (() => {
               const consoling = lokaCelebration.mood === 'console';
               const row = lokaCelebration.level - 1;
               const top = ((ROWS - 1 - row) * 100) / ROWS;
@@ -1121,12 +1204,20 @@ export default function Game({ layout = 'mobile' }) {
                 {ui.soulMerged}
               </p>
 
-              <button
-                onClick={closeModal}
-                className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-base font-black rounded-2xl uppercase tracking-widest shadow-2xl active:scale-95 transition-transform flex items-center justify-center gap-2"
-              >
-                <RotateCcw className="w-4 h-4" /> {ui.playAgain}
-              </button>
+              <div className="space-y-2.5">
+                <button
+                  onClick={closeModal}
+                  className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-base font-black rounded-2xl uppercase tracking-widest shadow-2xl active:scale-95 transition-transform flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" /> {ui.playAgain}
+                </button>
+                <button
+                  onClick={continueAfterWin}
+                  className="w-full py-3.5 bg-white text-amber-700 text-sm font-black rounded-2xl uppercase tracking-widest border-2 border-amber-300 active:scale-95 transition-transform"
+                >
+                  {ui.continueJourney}
+                </button>
+              </div>
             </div>
           </div>
         )}
