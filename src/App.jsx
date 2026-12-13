@@ -94,7 +94,7 @@ const ladders = {
 };
 
 const snakes = {
-  16: { to: 4, title: 'मत्सर (Envy)', color: '#DC2626' },
+  15: { to: 4, title: 'मत्सर (Envy)', color: '#DC2626' },
   24: { to: 7, title: 'कुसंगती (Bad Company)', color: '#8B5CF6' },
   29: { to: 6, title: 'अधर्म (Unrighteousness)', color: '#F97316' },
   44: { to: 22, title: 'अविद्या (Ignorance)', color: '#0EA5E9' },

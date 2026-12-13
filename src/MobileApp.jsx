@@ -61,6 +61,16 @@ const getSquareCoords = (num, verticalOffset = 'center') => {
   return { x, y };
 };
 
+// Soft-hyphen break points for long English words in the tiny board cells.
+const SOFT_HYPHENS = {
+  Compassion: 'Compas\u00ADsion',
+  Discrimination: 'Discrimi\u00ADnation',
+  Righteousness: 'Righteous\u00ADness',
+  Unrighteousness: 'Unrighte\u00ADousness',
+  Unrighteous: 'Unrighte\u00ADous',
+};
+const cellLabelEn = (label = '') => label.split(' ').map((w) => SOFT_HYPHENS[w] || w).join(' ');
+
 const getCellColor = (num) => {
   if (WINNING_SQUARES.includes(num)) return '#fef3c7';
   const rowFromBottom = Math.floor((num - 1) / COLS);
@@ -454,7 +464,7 @@ export default function MobileApp() {
                       className={`border-[0.5px] border-slate-100 flex flex-col items-center justify-center overflow-hidden px-[1px] ${isCelebrating ? 'animate-pulse' : ''}`}
                     >
                       <span className={`text-[8px] leading-none font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
-                      <span className={`text-[8px] leading-[1.15] font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{squaresData[num]?.name}</span>
+                      <span lang={t.code} className={`${t.code === 'en' ? 'text-[7px] leading-[1.05] [hyphens:auto]' : 'text-[8px] leading-[1.15]'} font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{t.code === 'en' ? cellLabelEn(squaresData[num]?.translation) : squaresData[num]?.name}</span>
                     </div>
                   );
                 });

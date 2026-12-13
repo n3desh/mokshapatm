@@ -155,7 +155,7 @@ export default {
   },
 
   snakes: {
-    16: { to: 4,  sanskrit: 'मत्सर्य',    name: 'Envy',             color: '#b91c1c', signifies: "Resenting another's joy poisons your own progress and drags you back into greed." },
+    15: { to: 4,  sanskrit: 'मत्सर्य',    name: 'Envy',             color: '#b91c1c', signifies: "Resenting another's joy poisons your own progress and drags you back into greed." },
     24: { to: 7,  sanskrit: 'कुसंगती',   name: 'Bad Company',      color: '#6d28d9', signifies: 'Negative influences erode your virtue and pull you back into pride and ego.' },
     29: { to: 6,  sanskrit: 'अधर्म',     name: 'Unrighteousness',  color: '#c2410c', signifies: 'Acting against truth and dharma plunges the soul deep into delusion.' },
     44: { to: 22, sanskrit: 'अविद्या',   name: 'Ignorance',        color: '#0369a1', signifies: 'Refusing to see reality knocks you back to relearn the lessons of dharma.' },
