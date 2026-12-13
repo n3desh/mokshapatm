@@ -260,8 +260,9 @@ const PilgrimMarker = () => (
   </svg>
 );
 
-export default function MobileApp() {
+export default function Game({ layout = 'mobile' }) {
   const { t } = useLang();
+  const isDesktop = layout === 'desktop';
   const { ui, squaresData, lokasData, ladders, snakes, squareDetails, lokaDetails } = t;
   const getLoka = (squareNum) => lokasData.find((l) => l.level === getLokaLevel(squareNum));
 
@@ -420,29 +421,9 @@ export default function MobileApp() {
 
   const currentSq = squaresData[playerPosition];
 
-  return (
-    <div className="fixed inset-0 bg-white flex flex-col font-sans overflow-hidden">
-      <header className="flex-none h-14 bg-white border-b-2 border-slate-100 flex items-center justify-between px-4 z-50">
-        <a
-          href="https://www.nitidesh.com/mokshapatam/learn-the-game"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 active:opacity-70 transition-opacity min-w-0"
-        >
-          <Star className="w-5 h-5 text-blue-700 fill-current flex-none" />
-          <span className="font-black text-blue-900 tracking-tighter text-sm italic uppercase truncate">{ui.title}</span>
-        </a>
-        <div className="flex items-center gap-2 flex-none">
-          <LanguageToggle />
-          <button onClick={handleReset} className="p-2 text-slate-600 active:scale-90 transition-transform" aria-label="Reset">
-            <RotateCcw className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      <main className="flex-1 relative bg-slate-50 overflow-y-auto overflow-x-hidden">
-        <div className="p-4 flex flex-col min-h-full">
-          <div className="relative w-full max-w-sm mx-auto aspect-square border-[4px] border-blue-950 rounded-2xl overflow-hidden bg-white shadow-2xl">
+  const boardEl = (
+          <div className={`relative w-full mx-auto aspect-square border-blue-950 overflow-hidden bg-white shadow-2xl ${isDesktop ? 'border-[6px] rounded-3xl' : 'max-w-sm border-[4px] rounded-2xl'}`}
+            style={isDesktop ? { maxWidth: 'min(100%, calc(100vh - 7rem))' } : undefined}>
             <div className="absolute inset-0 grid grid-cols-9 grid-rows-8">
               {(() => {
                 const playerRow = Math.floor((playerPosition - 1) / COLS);
@@ -461,10 +442,11 @@ export default function MobileApp() {
                     <div
                       key={num}
                       style={{ backgroundColor: bg, transition: 'background-color 300ms' }}
-                      className={`border-[0.5px] border-slate-100 flex flex-col items-center justify-center overflow-hidden px-[1px] ${isCelebrating ? 'animate-pulse' : ''}`}
+                      onClick={isDesktop && !isAnimating && !isRolling && !modalData ? () => setModalData({ type: 'detail', num }) : undefined}
+                      className={`border-[0.5px] border-slate-100 flex flex-col items-center justify-center overflow-hidden px-[1px] ${isDesktop ? 'cursor-pointer hover:brightness-95' : ''} ${isCelebrating ? 'animate-pulse' : ''}`}
                     >
-                      <span className={`text-[8px] leading-none font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
-                      <span lang={t.code} className={`${t.code === 'en' ? 'text-[7px] leading-[1.05] [hyphens:auto]' : 'text-[8px] leading-[1.15]'} font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{t.code === 'en' ? cellLabelEn(squaresData[num]?.translation) : squaresData[num]?.name}</span>
+                      <span className={`${isDesktop ? 'text-xs' : 'text-[8px]'} leading-none font-black ${WINNING_SQUARES.includes(num) ? 'text-amber-700' : 'text-slate-400'}`}>{num}</span>
+                      <span lang={t.code} className={`${isDesktop ? (t.code === 'en' ? 'text-[13px] leading-tight' : 'text-base leading-tight') : (t.code === 'en' ? 'text-[7px] leading-[1.05] [hyphens:auto]' : 'text-[8px] leading-[1.15]')} font-bold text-center break-words w-full mt-[1px] ${WINNING_SQUARES.includes(num) ? 'text-amber-900' : 'text-blue-950/80'}`}>{t.code === 'en' ? cellLabelEn(squaresData[num]?.translation) : squaresData[num]?.name}</span>
                     </div>
                   );
                 });
@@ -493,7 +475,7 @@ export default function MobileApp() {
               const coords = markerAnim || getSquareCoords(playerPosition);
               return (
                 <div
-                  className="absolute w-8 h-8 -ml-4 -mt-6 z-40 flex items-center justify-center"
+                  className={`absolute z-40 flex items-center justify-center ${isDesktop ? 'w-16 h-16 -ml-8 -mt-12' : 'w-8 h-8 -ml-4 -mt-6'}`}
                   style={{
                     left: `${coords.x}%`,
                     top: `${coords.y}%`,
@@ -514,18 +496,19 @@ export default function MobileApp() {
               </div>
             )}
           </div>
+  );
 
-          {(() => {
+  const dicePanelEl = (() => {
             const canRoll = !isAnimating && !isRolling && !win && !flashing;
             return (
-              <div className="mt-4 flex flex-col items-center gap-2 bg-white p-4 rounded-3xl border-2 border-blue-900/5 shadow-xl">
+              <div className={`${isDesktop ? 'p-6' : 'mt-4 p-4'} flex flex-col items-center gap-2 bg-white rounded-3xl border-2 border-blue-900/5 shadow-xl`}>
                 <button
                   onClick={handleRoll}
                   disabled={!canRoll}
                   aria-label={ui.roll}
                   className={`rounded-2xl active:scale-90 transition-transform disabled:opacity-40 ${canRoll ? 'animate-dice-ready' : ''}`}
                 >
-                  <DiceFace value={diceValue} className="w-16 h-16" />
+                  <DiceFace value={diceValue} className={isDesktop ? 'w-24 h-24' : 'w-16 h-16'} />
                 </button>
                 <div className="text-center">
                   {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
@@ -533,13 +516,31 @@ export default function MobileApp() {
                 </div>
               </div>
             );
-          })()}
+          })();
 
-          <div className="mt-8 flex flex-col items-center gap-2 text-slate-400">
-            <div className="text-[10px] font-black uppercase tracking-widest">{ui.learnAboutRealms}</div>
-            <ArrowDown className="w-4 h-4 animate-bounce" />
+  const currentCardEl = (
+        <div key={`${playerPosition}-${flashing}`} className={`flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 ${flashing ? 'animate-flash' : ''}`}>
+          <div className="w-10 h-10 bg-blue-950 rounded-xl flex items-center justify-center font-black text-white text-sm shadow-md flex-none">
+            {playerPosition}
           </div>
+          <div className="flex-1 overflow-hidden min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] font-black text-slate-900 uppercase truncate tracking-tight">{currentSq?.name}</span>
+              <span className="text-[10px] font-black text-blue-700">{currentSq?.translation}</span>
+            </div>
+            <p className="text-[10px] text-slate-500 font-bold truncate">{currentSq?.meaning}</p>
+          </div>
+          <button
+            onClick={() => setModalData({ type: 'detail', num: playerPosition })}
+            className="flex-none flex items-center gap-1 px-3 py-2 bg-blue-700 text-white text-[10px] font-black rounded-xl uppercase tracking-widest shadow active:scale-95 transition-transform"
+            aria-label="More details about this square"
+          >
+            <Info className="w-3 h-3" strokeWidth={3} /> {ui.more}
+          </button>
+        </div>
+  );
 
+  const realmsEl = (
           <div className="mt-8 pt-8 border-t-2 border-slate-200">
             <h3 className="text-sm font-black text-blue-900 mb-6 flex items-center gap-2 uppercase tracking-tight">
               <Compass className="w-5 h-5" /> {ui.spiritualRealms}
@@ -593,7 +594,105 @@ export default function MobileApp() {
               <span className="block text-xs font-black uppercase tracking-widest mt-0.5">{ui.authorLine}</span>
             </a>
           </div>
+  );
+
+  const realmsDesktopEl = (
+          <div>
+            <h3 className="text-sm font-black text-blue-900 mb-6 flex items-center gap-2 uppercase tracking-tight">
+              <Compass className="w-5 h-5" /> {ui.spiritualRealms}
+            </h3>
+            <div className="space-y-4">
+              {lokasData.map(l => {
+                const palette = {
+                  1: { bg: '#fdf6e9', border: '#78350f', num: '#78350f', name: '#451a03' },
+                  2: { bg: '#fef2f2', border: '#dc2626', num: '#b91c1c', name: '#7f1d1d' },
+                  3: { bg: '#fff7ed', border: '#ea580c', num: '#c2410c', name: '#7c2d12' },
+                  4: { bg: '#fefce8', border: '#ca8a04', num: '#a16207', name: '#713f12' },
+                  5: { bg: '#f0fdf4', border: '#16a34a', num: '#15803d', name: '#14532d' },
+                  6: { bg: '#eff6ff', border: '#2563eb', num: '#1d4ed8', name: '#1e3a8a' },
+                  7: { bg: '#eef2ff', border: '#4f46e5', num: '#4338ca', name: '#312e81' },
+                  8: { bg: '#f5f3ff', border: '#7c3aed', num: '#6d28d9', name: '#4c1d95' },
+                }[l.level];
+                return (
+                  <div
+                    key={l.level}
+                    className="rounded-2xl shadow-sm border-l-[6px] border-y-2 border-r-2 border-slate-100 overflow-hidden"
+                    style={{ backgroundColor: palette.bg, borderLeftColor: palette.border }}
+                  >
+                    <div className="p-5 flex gap-4 items-start">
+                      <span className="font-black text-2xl flex-none" style={{ color: palette.num }}>0{l.level}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2 flex-wrap">
+                          <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: palette.name }}>{l.name}</span>
+                          <span className="text-[9px] font-bold text-slate-400">{ui.cells} {l.cells}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-600 leading-snug font-medium mt-1">{l.description}</div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setModalData({ type: 'lokaDetail', level: l.level })}
+                      className="w-full py-3 px-5 text-white text-[11px] font-black uppercase tracking-widest shadow-inner active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
+                      style={{ backgroundColor: palette.border }}
+                    >
+                      <BookOpen className="w-3.5 h-3.5" strokeWidth={3} /> {ui.moreAbout} {l.name}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <a
+              href="https://www.linkedin.com/in/deshmukh-nitin/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 mb-12 block w-full py-4 px-6 bg-blue-800 text-white text-center rounded-2xl shadow-lg active:scale-95 transition-transform"
+            >
+              <span className="block text-[9px] font-bold uppercase tracking-[0.25em] text-blue-200">{ui.forFeedback}</span>
+              <span className="block text-xs font-black uppercase tracking-widest mt-0.5">{ui.authorLine}</span>
+            </a>
+          </div>
+  );
+
+  return (
+    <div className="fixed inset-0 bg-white flex flex-col font-sans overflow-hidden">
+      <header className="flex-none h-14 bg-white border-b-2 border-slate-100 flex items-center justify-between px-4 z-50">
+        <a
+          href="https://www.nitidesh.com/mokshapatam/learn-the-game"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 active:opacity-70 transition-opacity min-w-0"
+        >
+          <Star className="w-5 h-5 text-blue-700 fill-current flex-none" />
+          <span className="font-black text-blue-900 tracking-tighter text-sm italic uppercase truncate">{ui.title}</span>
+        </a>
+        <div className="flex items-center gap-2 flex-none">
+          <LanguageToggle />
+          <button onClick={handleReset} className="p-2 text-slate-600 active:scale-90 transition-transform" aria-label="Reset">
+            <RotateCcw className="w-5 h-5" />
+          </button>
         </div>
+      </header>
+
+      <main className="flex-1 relative bg-slate-50 overflow-y-auto overflow-x-hidden">
+        {isDesktop ? (
+          <div className="max-w-7xl mx-auto px-8 py-6 grid grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
+            <div>{boardEl}</div>
+            <div className="flex flex-col gap-5">
+              {dicePanelEl}
+              {currentCardEl}
+              {realmsDesktopEl}
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 flex flex-col min-h-full">
+            {boardEl}
+            {dicePanelEl}
+          <div className="mt-8 flex flex-col items-center gap-2 text-slate-400">
+            <div className="text-[10px] font-black uppercase tracking-widest">{ui.learnAboutRealms}</div>
+            <ArrowDown className="w-4 h-4 animate-bounce" />
+          </div>
+            {realmsEl}
+          </div>
+        )}
 
         {modalData && modalData.type === 'ladder' && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-5 bg-gradient-to-br from-emerald-600 via-sky-600 to-amber-500 overflow-hidden">
@@ -984,27 +1083,11 @@ export default function MobileApp() {
         )}
       </main>
 
-      <footer className="flex-none bg-white border-t-2 border-slate-100 p-4">
-        <div key={`${playerPosition}-${flashing}`} className={`flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 ${flashing ? 'animate-flash' : ''}`}>
-          <div className="w-10 h-10 bg-blue-950 rounded-xl flex items-center justify-center font-black text-white text-sm shadow-md flex-none">
-            {playerPosition}
-          </div>
-          <div className="flex-1 overflow-hidden min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[12px] font-black text-slate-900 uppercase truncate tracking-tight">{currentSq?.name}</span>
-              <span className="text-[10px] font-black text-blue-700">{currentSq?.translation}</span>
-            </div>
-            <p className="text-[10px] text-slate-500 font-bold truncate">{currentSq?.meaning}</p>
-          </div>
-          <button
-            onClick={() => setModalData({ type: 'detail', num: playerPosition })}
-            className="flex-none flex items-center gap-1 px-3 py-2 bg-blue-700 text-white text-[10px] font-black rounded-xl uppercase tracking-widest shadow active:scale-95 transition-transform"
-            aria-label="More details about this square"
-          >
-            <Info className="w-3 h-3" strokeWidth={3} /> {ui.more}
-          </button>
-        </div>
-      </footer>
+      {!isDesktop && (
+        <footer className="flex-none bg-white border-t-2 border-slate-100 p-4">
+          {currentCardEl}
+        </footer>
+      )}
     </div>
   );
 }
