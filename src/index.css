@@ -15,6 +15,11 @@ body {
 .square-detail-body b { color: #1e3a8a; font-weight: 800; }
 .square-detail-body i { color: #475569; }
 .square-detail-body { word-break: break-word; }
+.square-detail-body .sq-gap { display: block; height: 0.6em; }
+.square-detail-body ol.sq-list { list-style: decimal; padding-left: 1.4em; margin: 0.5em 0; }
+.square-detail-body ol.sq-list li { margin: 0.3em 0; padding-left: 0.15em; }
+.square-detail-body ol.sq-list-mr { list-style-type: devanagari; }
+.square-detail-body ol.sq-list li::marker { color: #1d4ed8; font-weight: 800; }
 
 @keyframes flash-attention {
   0%, 100% { background-color: #f8fafc; }

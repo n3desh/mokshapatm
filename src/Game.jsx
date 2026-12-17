@@ -19,6 +19,7 @@ import {
   Info
 } from 'lucide-react';
 import { useLang, LanguageToggle } from './i18n/index.jsx';
+import { formatSquareDetail, descriptionKey } from './refText.js';
 
 // --- CONSTANTS & DATA ---
 const ROWS = 8;
@@ -117,6 +118,74 @@ const animateFor = (duration, onFrame) => new Promise((resolve) => {
 });
 
 const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+
+// A 3D die (opposite faces add to 7). The cube's rotation decides which face
+// points at the viewer; these rotations bring each value to the front.
+const DIE_FACES = [
+  { v: 1, t: '' },
+  { v: 6, t: 'rotateY(180deg)' },
+  { v: 3, t: 'rotateY(90deg)' },
+  { v: 4, t: 'rotateY(-90deg)' },
+  { v: 2, t: 'rotateX(90deg)' },
+  { v: 5, t: 'rotateX(-90deg)' },
+];
+const DIE_REST = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+
+const Dice3D = ({ size, anim }) => {
+  const half = size / 2;
+  const lift = anim.h; // 0 on the board, up to 1 at the top of a bounce
+  return (
+    <>
+      {/* shadow on the board */}
+      <div
+        className="absolute rounded-full pointer-events-none"
+        style={{
+          left: `${anim.x}%`,
+          top: `${anim.y}%`,
+          width: size * 1.05,
+          height: size * 0.5,
+          background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 70%)',
+          transform: `translate(calc(-50% + ${size * 0.08 + lift * size * 0.35}px), calc(${lift * size * 0.45}px)) scale(${1 - lift * 0.35})`,
+          opacity: 0.9 - lift * 0.45,
+        }}
+      />
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          left: `${anim.x}%`,
+          top: `${anim.y}%`,
+          width: size,
+          height: size,
+          perspective: size * 7,
+          transform: `translate(-50%, calc(-50% - ${lift * size * 0.9}px)) scale(${1 + lift * 0.35})`,
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: size,
+            height: size,
+            transformStyle: 'preserve-3d',
+            transform: `rotateZ(${anim.rz}deg) rotateX(${anim.rx}deg) rotateY(${anim.ry}deg)`,
+          }}
+        >
+          {/* solid core: fills the gaps at the rounded edges */}
+          {!anim.settled && ['', 'rotateY(90deg)', 'rotateX(90deg)'].map((t) => (
+            <div key={t || 'core'} style={{ position: 'absolute', inset: '4%', background: '#991b1b', transform: t }} />
+          ))}
+          {DIE_FACES.map((f) => (
+            <div
+              key={f.v}
+              style={{ position: 'absolute', inset: 0, transform: `${f.t} translateZ(${half}px)`, backfaceVisibility: 'hidden' }}
+            >
+              <DiceFace value={f.v} className="w-full h-full !rounded-[16%] !border-red-800" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};
 
 const LadderComponent = ({ start, end, active }) => {
   const s = getSquareCoords(start, 'top');
@@ -279,6 +348,7 @@ export default function Game({ layout = 'mobile' }) {
   const [celebratingRow, setCelebratingRow] = useState(null);
   const [lokaCelebration, setLokaCelebration] = useState(null); // { level, name, sanskrit, pos }
   const celebrationTimer = useRef(null);
+  const [diceAnim, setDiceAnim] = useState(null); // { x, y, h, rx, ry, rz }
   // Board animation: marker position override, plus which snake/ladder is active.
   const [markerAnim, setMarkerAnim] = useState(null); // { x, y, scale }
   const [activeLadder, setActiveLadder] = useState(null);
@@ -407,20 +477,58 @@ export default function Game({ layout = 'mobile' }) {
     return pos;
   };
 
+  // Throw the 3D die across the board: it tumbles, bounces with shrinking hops,
+  // slides to a stop and rests showing `roll` face up.
+  const throwDice = async (roll) => {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const fromLeft = Math.random() < 0.5;
+    const x0 = fromLeft ? rnd(6, 20) : rnd(80, 94);
+    const y0 = rnd(85, 96);
+    const x1 = rnd(38, 62);
+    const y1 = rnd(38, 58);
+    const [rxEnd, ryEnd] = DIE_REST[roll];
+    const rzEnd = rnd(-25, 25);
+    const spin = (turns) => (Math.random() < 0.5 ? -1 : 1) * 360 * turns;
+    const rx0 = rxEnd + spin(Math.round(rnd(2, 4)));
+    const ry0 = ryEnd + spin(Math.round(rnd(2, 4)));
+    const rz0 = rzEnd + spin(rnd(0.5, 1.5));
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    // Three bounces, each lower and shorter than the last.
+    const bounces = [[0, 0.34, 1], [0.34, 0.6, 0.45], [0.6, 0.78, 0.18]];
+    const height = (p) => {
+      for (const [a, b, amp] of bounces) {
+        if (p >= a && p < b) return amp * Math.sin(((p - a) / (b - a)) * Math.PI);
+      }
+      return 0;
+    };
+    await animateFor(1500, (p) => {
+      const move = easeOut(p);
+      const turn = easeOut(Math.min(1, p / 0.85));
+      setDiceAnim({
+        x: x0 + (x1 - x0) * move,
+        y: y0 + (y1 - y0) * move,
+        h: height(p),
+        rx: rx0 + (rxEnd - rx0) * turn,
+        ry: ry0 + (ryEnd - ry0) * turn,
+        rz: rz0 + (rzEnd - rz0) * turn,
+      });
+    });
+    setDiceAnim((a) => ({ ...a, h: 0, rx: rxEnd, ry: ryEnd, rz: rzEnd, settled: true }));
+    await animateFor(450, () => {});
+  };
+
   const handleRoll = async () => {
     if (!canRoll) return;
     const startPos = boardCardOpen ? fastForward() : playerPosition;
     setIsAnimating(true);
     setIsRolling(true);
 
-    let roll = 1;
-    for (let i = 0; i < 10; i++) {
-      roll = Math.floor(Math.random() * 6) + 1;
-      setDiceValue(roll);
-      await new Promise(r => setTimeout(r, 80));
-    }
+    const roll = Math.floor(Math.random() * 6) + 1;
+    await throwDice(roll);
+    setDiceValue(roll);
 
     setIsRolling(false);
+    setDiceAnim(null);
     let currentPos = startPos;
     let target = Math.min(currentPos + roll, TOTAL_SQUARES);
 
@@ -474,6 +582,7 @@ export default function Game({ layout = 'mobile' }) {
   };
 
   const handleReset = () => {
+    setDiceAnim(null);
     if (celebrationTimer.current) {
       clearTimeout(celebrationTimer.current);
       celebrationTimer.current = null;
@@ -498,7 +607,7 @@ export default function Game({ layout = 'mobile' }) {
   const detailOnBoard = modalData?.type === 'detail' && (modalData.auto || isDesktop);
   const renderSquareCard = (onBoard) => {
     const sq = squaresData[modalData.num];
-    const detailHtml = squareDetails[modalData.num];
+    const detailHtml = formatSquareDetail(squareDetails[descriptionKey(modalData.num)], t);
     const compact = onBoard && !isDesktop;
     return (
       <div
@@ -661,11 +770,13 @@ export default function Game({ layout = 'mobile' }) {
                   const num = r * COLS + c + 1;
                   const isPlayerRow = r === playerRow;
                   const isCelebrating = celebratingRow !== null && r === celebratingRow;
-                  const bg = WINNING_SQUARES.includes(num)
-                    ? '#fef3c7'
-                    : isPlayerRow
-                      ? lokaRowTints[r]
-                      : getCellColor(num);
+                  // Middle column (5, 14, 23 … 68) carries a faint tint of its loka's colour.
+                  const isLokaColumn = c === Math.floor(COLS / 2);
+                  const bg = isPlayerRow
+                    ? (WINNING_SQUARES.includes(num) ? '#fef3c7' : lokaRowTints[r])
+                    : isLokaColumn
+                      ? `${lokaRowTints[r]}99`
+                      : WINNING_SQUARES.includes(num) ? '#fef3c7' : getCellColor(num);
                   return (
                     <div
                       key={num}
@@ -718,11 +829,9 @@ export default function Game({ layout = 'mobile' }) {
               );
             })()}
 
-            {isRolling && (
-              <div className="absolute inset-0 bg-blue-900/40 backdrop-blur-[2px] flex items-center justify-center z-[45]">
-                <div className="bg-white p-4 rounded-3xl shadow-2xl animate-bounce scale-110">
-                   <DiceFace value={diceValue} className="w-20 h-20" />
-                </div>
+            {isRolling && diceAnim && (
+              <div className="absolute inset-0 z-[45] bg-blue-950/10 pointer-events-none">
+                <Dice3D size={isDesktop ? 96 : 52} anim={diceAnim} />
               </div>
             )}
 
