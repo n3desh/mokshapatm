@@ -1122,7 +1122,7 @@ export default function Game({ layout = 'mobile' }) {
     <div className="fixed inset-0 bg-white flex flex-col font-sans overflow-hidden">
       <header className="flex-none h-14 bg-white border-b-2 border-slate-100 flex items-center justify-between px-4 z-50">
         <a
-          href="https://www.nitidesh.com/mokshapatam/learn-the-game"
+          href={t.code === 'mr' ? 'https://nitidesh.com/mokshapat/mr/' : 'https://nitidesh.com/mokshapat/'}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 active:opacity-70 transition-opacity min-w-0"

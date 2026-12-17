@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // The game lives at nitidesh.com/play; send the old GitHub address there.
+      if (location.hostname === 'n3desh.github.io') {
+        location.replace('https://nitidesh.com/play/' + location.pathname.replace(/^\/mokshapatm\/?/, '') + location.search + location.hash);
+      }
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'%3E%3Cpath d='M12 2l2.39 7.36H22l-6.2 4.51 2.39 7.36L12 16.72l-6.19 4.51 2.39-7.36L2 9.36h7.61z'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />

@@ -38,3 +38,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Rebuild nitidesh.com so nitidesh.com/play serves this new version.
+  # Needs a repository secret NITIDESH_DISPATCH_TOKEN (fine-grained token with
+  # Contents: read & write on n3desh/nitidesh); skipped when it is not set.
+  refresh-site:
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.NITIDESH_DISPATCH_TOKEN }}
+    steps:
+      - if: env.GH_TOKEN != ''
+        run: gh api repos/n3desh/nitidesh/dispatches -f event_type=mokshapat-updated
