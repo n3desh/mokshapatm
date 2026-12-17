@@ -15,10 +15,14 @@ import {
   TrendingUp,
   TrendingDown,
   X,
-  Info
+  Info,
+  Download,
+  Share,
+  PlusSquare,
 } from 'lucide-react';
 import { useLang, LanguageToggle } from './i18n/index.jsx';
 import { formatSquareDetail, descriptionKey } from './refText.js';
+import { useInstall } from './install.js';
 
 // --- CONSTANTS & DATA ---
 const ROWS = 8;
@@ -332,6 +336,15 @@ const PilgrimMarker = () => (
 
 export default function Game({ layout = 'mobile' }) {
   const { t } = useLang();
+  const { mode: installMode, install, installed } = useInstall();
+  // Opened from the website's "Install the app" button (?install=1).
+  const [installAsk, setInstallAsk] = useState(() => new URLSearchParams(window.location.search).has('install'));
+  useEffect(() => {
+    if (!installAsk) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('install');
+    window.history.replaceState(null, '', url);
+  }, [installAsk]);
   const isDesktop = layout === 'desktop';
   const { ui, squaresData, lokasData, ladders, snakes, squareDetails, lokaDetails } = t;
   const getLoka = (squareNum) => lokasData.find((l) => l.level === getLokaLevel(squareNum));
@@ -1056,7 +1069,7 @@ export default function Game({ layout = 'mobile' }) {
               })}
             </div>
             <a
-              href="https://www.linkedin.com/in/deshmukh-nitin/"
+              href="https://nitidesh.com/"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 mb-12 block w-full py-4 px-6 bg-blue-800 text-white text-center rounded-2xl shadow-lg active:scale-95 transition-transform"
@@ -1107,7 +1120,7 @@ export default function Game({ layout = 'mobile' }) {
               })}
             </div>
             <a
-              href="https://www.linkedin.com/in/deshmukh-nitin/"
+              href="https://nitidesh.com/"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 mb-12 block w-full py-4 px-6 bg-blue-800 text-white text-center rounded-2xl shadow-lg active:scale-95 transition-transform"
@@ -1271,7 +1284,7 @@ export default function Game({ layout = 'mobile' }) {
         })()}
 
         {modalData && modalData.type === 'win' && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-5 bg-gradient-to-br from-amber-500 via-orange-600 to-rose-700 overflow-hidden">
+          <div className="fixed inset-0 z-[70] flex justify-center px-5 pt-14 pb-6 bg-gradient-to-br from-amber-500 via-orange-600 to-rose-700 overflow-x-hidden overflow-y-auto">
             {Array.from({ length: 18 }).map((_, i) => {
               const left = (i * 53) % 100;
               const top = (i * 37) % 100;
@@ -1294,7 +1307,7 @@ export default function Game({ layout = 'mobile' }) {
               );
             })}
 
-            <div className="relative w-full max-w-xs bg-white rounded-[2.5rem] px-7 pt-9 pb-7 text-center shadow-[0_20px_80px_rgba(0,0,0,0.5)] border-[3px] border-amber-300">
+            <div className="relative my-auto w-full max-w-xs bg-white rounded-[2.5rem] px-7 pt-9 pb-7 text-center shadow-[0_20px_80px_rgba(0,0,0,0.5)] border-[3px] border-amber-300">
               <div className="absolute -top-9 left-1/2 -translate-x-1/2 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full p-4 shadow-2xl border-4 border-white animate-bounce">
                 <Crown className="w-9 h-9 text-white fill-white" />
               </div>
@@ -1332,6 +1345,60 @@ export default function Game({ layout = 'mobile' }) {
                   {ui.continueJourney}
                 </button>
               </div>
+
+              {installMode && (
+                <div className="mt-5 pt-4 border-t-2 border-dashed border-amber-200">
+                  <p className="text-[12px] text-slate-600 font-medium leading-snug mb-3">{ui.installPitch}</p>
+                  {installMode === 'prompt' ? (
+                    <button
+                      onClick={install}
+                      className="w-full py-3 bg-blue-800 text-white text-sm font-black rounded-2xl tracking-wide shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-4 h-4" strokeWidth={3} /> {ui.installApp}
+                    </button>
+                  ) : (
+                    <div className="bg-blue-50 border-2 border-blue-100 rounded-2xl px-3 py-2.5 text-[12px] font-bold text-blue-900 leading-relaxed">
+                      {ui.installIosSteps(
+                        <Share key="s" className="inline w-4 h-4 -mt-1 text-blue-600" strokeWidth={2.5} />,
+                        <PlusSquare key="a" className="inline w-4 h-4 -mt-1 text-blue-600" strokeWidth={2.5} />,
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {installAsk && !installed && (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-5 bg-blue-950/50 backdrop-blur-[2px]">
+            <div className="relative w-full max-w-xs bg-white rounded-[2rem] px-6 pt-7 pb-5 text-center shadow-2xl border-[3px] border-blue-200 animate-card-in">
+              <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="w-16 h-16 mx-auto rounded-2xl shadow-lg" />
+              <div className="mt-3 text-xl font-black text-blue-950 leading-tight">{ui.installApp}</div>
+              <p className="mt-2 mb-4 text-[13px] text-slate-600 font-medium leading-snug">{ui.installPitch}</p>
+              {installMode === 'prompt' ? (
+                <button
+                  onClick={async () => { await install(); setInstallAsk(false); }}
+                  className="w-full py-3 bg-blue-800 text-white text-sm font-black rounded-2xl tracking-wide shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" strokeWidth={3} /> {ui.installApp}
+                </button>
+              ) : (
+                <div className="bg-blue-50 border-2 border-blue-100 rounded-2xl px-3 py-2.5 text-[12px] font-bold text-blue-900 leading-relaxed">
+                  {installMode === 'ios'
+                    ? ui.installIosSteps(
+                        <Share key="s" className="inline w-4 h-4 -mt-1 text-blue-600" strokeWidth={2.5} />,
+                        <PlusSquare key="a" className="inline w-4 h-4 -mt-1 text-blue-600" strokeWidth={2.5} />,
+                      )
+                    : ui.installFallback}
+                </div>
+              )}
+              <button
+                onClick={() => setInstallAsk(false)}
+                className="mt-3 w-full py-2.5 text-blue-800 text-sm font-black rounded-2xl active:scale-95 transition-transform"
+              >
+                {ui.playNow}
+              </button>
             </div>
           </div>
         )}

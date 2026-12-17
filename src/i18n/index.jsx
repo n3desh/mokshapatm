@@ -51,12 +51,12 @@ export function LanguageToggle({ className = '' }) {
           <button
             key={code}
             onClick={() => setLang(code)}
-            className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${
+            className={`px-2.5 py-1 text-[11px] font-bold whitespace-nowrap rounded-lg transition-all ${
               isActive ? 'bg-blue-700 text-white shadow' : 'text-blue-900/50 active:scale-95'
             }`}
             aria-pressed={isActive}
           >
-            {LANGUAGES[code].name}
+            {LANGUAGES[code].label}
           </button>
         );
       })}
