@@ -6,9 +6,11 @@
 
 import en from './en.js';
 import { squareDetails as squareDetailsMr } from '../squareDetails.mr.js';
+import { squareDetailsMore as squareDetailsMrMore } from '../squareDetails.mr.more.js';
 import { lokaDetails as lokaDetailsMr } from '../lokaDetails.mr.js';
 
-const mergedSquareDetails = { ...en.squareDetails, ...squareDetailsMr };
+// Squares 37–72 come from squareDetails.mr.more.js until descriptions.mr.html covers them.
+const mergedSquareDetails = { ...en.squareDetails, ...squareDetailsMrMore, ...squareDetailsMr };
 const mergedLokaDetails = { ...en.lokaDetails, ...lokaDetailsMr };
 
 export default {

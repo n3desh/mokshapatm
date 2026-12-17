@@ -7,7 +7,6 @@ import {
   Compass,
   ArrowDown,
   Sparkles,
-  BookOpen,
   ArrowLeft,
   Crown,
   Heart,
@@ -1019,29 +1018,24 @@ export default function Game({ layout = 'mobile' }) {
                   8: { bg: '#f5f3ff', border: '#7c3aed', num: '#6d28d9', name: '#4c1d95' },
                 }[l.level];
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={l.level}
-                    className="rounded-2xl shadow-sm border-l-[6px] border-y-2 border-r-2 border-slate-100 overflow-hidden"
+                    onClick={() => setModalData({ type: 'lokaDetail', level: l.level })}
+                    className="block w-full text-left rounded-2xl shadow-sm border-l-[6px] border-y-2 border-r-2 border-slate-100 overflow-hidden active:scale-[0.98] hover:shadow-md transition"
                     style={{ backgroundColor: palette.bg, borderLeftColor: palette.border }}
                   >
                     <div className="p-5 flex gap-4 items-start">
-                      <span className="font-black text-2xl flex-none" style={{ color: palette.num }}>0{l.level}</span>
+                      <span className="font-black text-2xl flex-none" style={{ color: palette.num }}>{l.level}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: palette.name }}>{l.name}</span>
+                          <span className="text-[11px] font-black uppercase tracking-wide underline decoration-2 underline-offset-2" style={{ color: palette.name, textDecorationColor: palette.border }}>{l.name}</span>
                           <span className="text-[9px] font-bold text-slate-400">{ui.cells} {l.cells}</span>
                         </div>
                         <div className="text-[10px] text-slate-600 leading-snug font-medium mt-1">{l.description}</div>
                       </div>
                     </div>
-                    <button
-                      onClick={() => setModalData({ type: 'lokaDetail', level: l.level })}
-                      className="w-full py-3 px-5 text-white text-[11px] font-black uppercase tracking-widest shadow-inner active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
-                      style={{ backgroundColor: palette.border }}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" strokeWidth={3} /> {ui.moreAbout} {l.name}
-                    </button>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -1075,29 +1069,24 @@ export default function Game({ layout = 'mobile' }) {
                   8: { bg: '#f5f3ff', border: '#7c3aed', num: '#6d28d9', name: '#4c1d95' },
                 }[l.level];
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={l.level}
-                    className="rounded-2xl shadow-sm border-l-[6px] border-y-2 border-r-2 border-slate-100 overflow-hidden"
+                    onClick={() => setModalData({ type: 'lokaDetail', level: l.level })}
+                    className="block w-full text-left rounded-2xl shadow-sm border-l-[6px] border-y-2 border-r-2 border-slate-100 overflow-hidden active:scale-[0.98] hover:shadow-md transition"
                     style={{ backgroundColor: palette.bg, borderLeftColor: palette.border }}
                   >
                     <div className="p-5 flex gap-4 items-start">
-                      <span className="font-black text-2xl flex-none" style={{ color: palette.num }}>0{l.level}</span>
+                      <span className="font-black text-2xl flex-none" style={{ color: palette.num }}>{l.level}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className="text-[11px] font-black uppercase tracking-wide" style={{ color: palette.name }}>{l.name}</span>
+                          <span className="text-[11px] font-black uppercase tracking-wide underline decoration-2 underline-offset-2" style={{ color: palette.name, textDecorationColor: palette.border }}>{l.name}</span>
                           <span className="text-[9px] font-bold text-slate-400">{ui.cells} {l.cells}</span>
                         </div>
                         <div className="text-[10px] text-slate-600 leading-snug font-medium mt-1">{l.description}</div>
                       </div>
                     </div>
-                    <button
-                      onClick={() => setModalData({ type: 'lokaDetail', level: l.level })}
-                      className="w-full py-3 px-5 text-white text-[11px] font-black uppercase tracking-widest shadow-inner active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
-                      style={{ backgroundColor: palette.border }}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" strokeWidth={3} /> {ui.moreAbout} {l.name}
-                    </button>
-                  </div>
+                  </button>
                 );
               })}
             </div>
