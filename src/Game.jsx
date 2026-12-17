@@ -476,6 +476,15 @@ export default function Game({ layout = 'mobile' }) {
     return pos;
   };
 
+  // ✕ on a board card: skip the rest of this turn's cards so the player can
+  // look at the board. The move's outcome is kept and the dice stays ready.
+  const hideBoardCards = () => {
+    fastForward();
+    setActiveLadder(null);
+    setActiveSnake(null);
+    setIsAnimating(false);
+  };
+
   // Throw the 3D die across the board: it tumbles, bounces with shrinking hops,
   // slides to a stop and rests showing `roll` face up.
   const throwDice = async (roll) => {
@@ -613,13 +622,13 @@ export default function Game({ layout = 'mobile' }) {
         className={`relative w-full bg-white shadow-2xl border-blue-200 flex flex-col overflow-hidden ${onBoard ? (isDesktop ? 'max-w-md rounded-3xl border-[3px] animate-card-in' : 'rounded-2xl border-2 animate-card-in') : 'max-w-sm rounded-[2rem] border-[3px]'}`}
         style={{ maxHeight: onBoard ? '100%' : '85vh' }}
       >
-        {!modalData.auto && <button
-          onClick={closeModal}
+        <button
+          onClick={modalData.auto ? hideBoardCards : closeModal}
           className={`absolute z-10 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-90 transition-transform ${compact ? 'top-2.5 right-2.5' : 'top-4 right-4'}`}
           aria-label="Close"
         >
           <X className="w-4 h-4 text-slate-600" strokeWidth={3} />
-        </button>}
+        </button>
 
         <div className={`border-b border-slate-100 bg-gradient-to-br from-blue-50 to-white ${compact ? 'px-4 pt-3 pb-2.5' : 'px-6 pt-6 pb-4'}`}>
           <div className="text-[10px] font-black text-blue-600 uppercase tracking-[0.25em]">{ui.square} {modalData.num}</div>
@@ -674,6 +683,13 @@ export default function Game({ layout = 'mobile' }) {
           background: isLadder ? '#ffffff' : 'linear-gradient(to bottom right, #fef2f2, #ffe4e6)',
         }}
       >
+        <button
+          onClick={hideBoardCards}
+          className={`absolute z-10 p-1.5 rounded-full bg-white/80 hover:bg-white active:scale-90 transition-transform shadow ${d ? 'top-4 right-4' : 'top-2.5 right-2.5'}`}
+          aria-label="Close"
+        >
+          <X className="w-4 h-4 text-slate-600" strokeWidth={3} />
+        </button>
         <div className={`flex-1 overflow-y-auto ${d ? 'px-8 pt-7 pb-4' : 'px-4 pt-4 pb-2'}`}>
           <div
             className={`mx-auto w-fit rounded-full border-4 border-white shadow-xl ${d ? 'p-3.5 mb-3' : 'p-2 mb-2'} ${isLadder ? 'bg-gradient-to-br from-emerald-500 to-sky-600 animate-bounce' : ''}`}
