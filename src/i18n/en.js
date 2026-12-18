@@ -153,7 +153,7 @@ export default {
 
   ladders: {
     9:  { to: 23, sanskrit: 'तप',       name: 'Austerity',        signifies: 'Self-discipline and inner fire elevate the soul straight to the celestial reward.' },
-    17: { to: 69, sanskrit: 'दया',       name: 'Compassion',       signifies: 'Pure empathy for all beings carries you directly into the embrace of the Creator.' },
+    16: { to: 69, sanskrit: 'दया',       name: 'Compassion',       signifies: 'Pure empathy for all beings carries you directly into the embrace of the Creator.' },
     27: { to: 41, sanskrit: 'परमार्थ',   name: 'Altruism',         signifies: 'Selfless service to others raises consciousness to the plane of true humanity.' },
     28: { to: 50, sanskrit: 'सुधर्म',     name: 'Right Conduct',    signifies: 'Living in line with your true duty accelerates the spiritual journey.' },
     37: { to: 66, sanskrit: 'ज्ञान',     name: 'Wisdom',           signifies: 'Knowledge of the true Self leads straight to eternal bliss.' },
