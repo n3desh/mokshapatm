@@ -98,7 +98,8 @@ function numberedLists(html, lang) {
 // The descriptions use classic Leela numbering; this board names some squares
 // differently. Board square -> description number, matched by name.
 const DESCRIPTION_FOR_SQUARE = {
-  8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 16, 16: 17, 17: 18,
+  8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 15, 14: 14, // 13 नागलोक / fantasy, 14 भुवलोक / lower astral
+  15: 16, 16: 17, 17: 18,
   18: 20, // दाना / dāna
   20: 25, // सुसंगती / susanga
   25: 31, // यक्ष / yaksa (also square 31)
