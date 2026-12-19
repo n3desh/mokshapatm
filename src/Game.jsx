@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Compass,
   ArrowDown,
+  ArrowUp,
   Sparkles,
   ArrowLeft,
   Crown,
@@ -335,7 +336,7 @@ const PilgrimMarker = () => (
 );
 
 export default function Game({ layout = 'mobile' }) {
-  const { t } = useLang();
+  const { t, setLang, askLanguage } = useLang();
   const { mode: installMode, install, installed } = useInstall();
   // Opened from the website's "Install the app" button (?install=1).
   const [installAsk, setInstallAsk] = useState(() => new URLSearchParams(window.location.search).has('install'));
@@ -1000,8 +1001,11 @@ export default function Game({ layout = 'mobile' }) {
                   <DiceFace value={diceValue} className={isDesktop ? 'w-24 h-24' : 'w-16 h-16'} />
                 </button>
                 <div className="text-center">
-                  {ui.rollDice && <div className="text-[12px] font-black text-blue-950 uppercase tracking-tighter">{ui.rollDice}</div>}
-                  <div className="text-[10px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
+                  <div className={`flex items-center justify-center gap-1.5 font-black leading-snug transition-opacity ${canRoll ? 'text-blue-800' : 'text-slate-400 opacity-60'} ${isDesktop ? 'text-base' : 'text-[15px]'}`}>
+                    <ArrowUp className="w-4 h-4 flex-none animate-bounce" strokeWidth={3} />
+                    <span>{isDesktop ? ui.clickDice : ui.tapDice}</span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-bold text-slate-400 italic">{ui.movementKarma}</div>
                 </div>
               </div>
             );
@@ -1366,6 +1370,38 @@ export default function Game({ layout = 'mobile' }) {
                   )}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {askLanguage && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-6 bg-gradient-to-br from-blue-800 to-indigo-950">
+            <div className="w-full max-w-sm text-center">
+              <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="w-24 h-24 mx-auto rounded-3xl shadow-2xl" />
+              <div className="mt-5 text-3xl font-black text-white tracking-tight">Mokshapat · मोक्षपट</div>
+              <div className="mt-3 text-lg font-bold text-blue-100 leading-snug">
+                Choose your language
+                <br />
+                भाषा निवडा
+              </div>
+              <div className="mt-7 space-y-4">
+                <button
+                  onClick={() => setLang('en')}
+                  className="w-full py-5 bg-white text-blue-950 text-2xl font-black rounded-3xl shadow-xl active:scale-95 transition-transform"
+                >
+                  English
+                </button>
+                <button
+                  onClick={() => setLang('mr')}
+                  lang="mr"
+                  className="w-full py-5 bg-amber-400 text-blue-950 text-3xl font-black rounded-3xl shadow-xl active:scale-95 transition-transform"
+                >
+                  मराठी
+                </button>
+              </div>
+              <p className="mt-6 text-sm font-semibold text-blue-200 leading-snug">
+                You can change it later at the top · नंतर वरून बदलता येईल
+              </p>
             </div>
           </div>
         )}

@@ -14,6 +14,8 @@ export default {
   ui: {
     title: 'MOKSHAPAT',
     rollDice: 'Roll Dice',
+    tapDice: 'Tap the dice to roll',
+    clickDice: 'Click the dice to roll',
     movementKarma: 'Movement is Karma',
     roll: 'PLAY',
     learnAboutRealms: 'Learn about the realms',

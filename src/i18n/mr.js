@@ -21,6 +21,8 @@ export default {
   ui: {
     title: 'मोक्षपट',
     rollDice: '',
+    tapDice: 'फासा क्लिक करा',
+    clickDice: 'फासा क्लिक करा',
     movementKarma: 'गती हेच कर्म आहे',
     roll: 'खेळा',
     learnAboutRealms: 'लोकांविषयी जाणून घ्या',

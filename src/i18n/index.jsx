@@ -10,7 +10,22 @@ export const DEFAULT_LANG = 'en';
 
 const LangContext = createContext({ lang: DEFAULT_LANG, t: en, setLang: () => {} });
 
+const CHOSEN_KEY = 'mokshapatm.langChosen';
+
+// Ask for the language on the first visit, unless the link or page already
+// sets it (?lang=mr, the Marathi mobile page).
+const needsLanguageChoice = (initial) => {
+  try {
+    if (new URLSearchParams(window.location.search).get('lang')) return false;
+    if (initial) return false;
+    return localStorage.getItem(CHOSEN_KEY) !== '1';
+  } catch {
+    return false;
+  }
+};
+
 export function LanguageProvider({ children, initial }) {
+  const [askLanguage, setAskLanguage] = useState(() => needsLanguageChoice(initial));
   const [lang, setLangState] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -29,11 +44,14 @@ export function LanguageProvider({ children, initial }) {
   }, [lang]);
 
   const setLang = (next) => {
-    if (LANGUAGES[next]) setLangState(next);
+    if (!LANGUAGES[next]) return;
+    setLangState(next);
+    setAskLanguage(false);
+    try { localStorage.setItem(CHOSEN_KEY, '1'); } catch {}
   };
 
   const t = LANGUAGES[lang] || LANGUAGES[DEFAULT_LANG];
-  return <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>;
+  return <LangContext.Provider value={{ lang, setLang, t, askLanguage }}>{children}</LangContext.Provider>;
 }
 
 export function useLang() {
